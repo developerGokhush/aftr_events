@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import EventCard from "@/components/EventCard";
+import { withEventAvailability } from "@/lib/load-ticket-availability";
 
 export default function EventsDirectory() {
   const [events, setEvents] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     async function loadEvents() {
@@ -19,8 +21,13 @@ export default function EventsDirectory() {
         const { data, error } = await supabase.from('events').select('*').order('is_active', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false });
         if (error || !data) throw new Error("Could not fetch upcoming events");
 
-        setEvents(data);
+        setEvents(await withEventAvailability(data));
       } catch (e) {
+        if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_URL !== "https://your-project.supabase.co") {
+          console.error("Could not load event availability", e);
+          setLoadError(true);
+          return;
+        }
         console.log("Mock fallback events loaded (Database unavailable)");
         setEvents([
           { "idx": 1, "id": "c4eb26fd-c1f5-44ca-b99b-96ace219c8b5", "created_at": "2026-04-16 20:49:05.081555+00", "name": "Lippan Art Workshop - The art for the heart ", "description": "Discover the beauty of traditional Lippan Art, a traditional mural art of Kutch, Gujrat made with wood board, clay, acrylic paint, and mirrors. In this hands-on workshop, you’ll learn the basics of this unique art form and create your own decorative Lippan artwork to take home. ✨\n\nWhether you're a beginner or someone who loves creativity, this workshop is designed to help you relax, explore your artistic side, and connect with others who enjoy art and crafts.", "venue": "Antidote Coffee, Gachibowli", "date": "25 Apr, Saturday", "time": "04:00 PM", "location": "https://maps.app.goo.gl/7cgreqhTyEYC9SjD7", "expectations": ["Hands-on Lippan art making from scratch", "Learn modern techniques + mirror work", "Simple step-by-step guidance", "All materials provided", "Personal assistance during workshop", "Fun and relaxing experience", "Take home your own artwork"], "image_urls": ["https://rwlcstbqusxtlqmocmob.supabase.co/storage/v1/object/public/event_images/Lippan%20Art%20Workshop/1.png", "https://rwlcstbqusxtlqmocmob.supabase.co/storage/v1/object/public/event_images/Lippan%20Art%20Workshop/2.png"], "event_host": "Aftr Hyderabad", "host_user": "https://www.instagram.com/the_artful.tales", "is_active": true, "has_gst": false, "has_platform_fee": false, "has_payment_charge": false, "gst_percent": "18", "platform_fee": "10", "payment_charges": "2", "terms_conditions": ["If the event is cancelled by the organizers, the event fee will be refunded (excluding transaction charges).", "If you are unable to attend after registration, the amount will not be refundable.", "Spot registrations are subject to availability.", "We recommend *pre-registration to secure your slot*."], "contact_host": "{\"mobile\":\"91 9908946604\",\"email\":\"info@gokhush.com\"}" }
@@ -54,6 +61,8 @@ export default function EventsDirectory() {
           <div className="flex justify-center py-20">
             <p className="animate-pulse text-neutral-400 font-medium tracking-wide">Loading events catalog...</p>
           </div>
+        ) : loadError ? (
+          <p role="alert" className="text-neutral-600">Unable to load events. Please refresh and try again.</p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {events.map(event => (

@@ -16,13 +16,31 @@ CREATE TABLE IF NOT EXISTS events (
   image_urls TEXT[],
   terms_conditions TEXT[],
   contact_us JSONB,
-  is_active BOOLEAN DEFAULT true
+  contact_host JSONB,
+  event_host TEXT,
+  host_user TEXT,
+  is_active BOOLEAN DEFAULT true,
+  has_gst BOOLEAN DEFAULT false,
+  has_platform_fee BOOLEAN DEFAULT false,
+  has_payment_charge BOOLEAN DEFAULT false,
+  gst_percent NUMERIC(5,2),
+  platform_fee NUMERIC(10,2),
+  payment_charges NUMERIC(10,2)
 );
 
 -- Note: If you already created the events table, run these ALTER commands to add the new columns:
--- ALTER TABLE events ADD COLUMN terms_conditions TEXT[];
--- ALTER TABLE events ADD COLUMN contact_us JSONB;
--- ALTER TABLE events ADD COLUMN is_active BOOLEAN DEFAULT true;
+-- ALTER TABLE events ADD COLUMN IF NOT EXISTS terms_conditions TEXT[];
+-- ALTER TABLE events ADD COLUMN IF NOT EXISTS contact_us JSONB;
+-- ALTER TABLE events ADD COLUMN IF NOT EXISTS contact_host JSONB;
+-- ALTER TABLE events ADD COLUMN IF NOT EXISTS event_host TEXT;
+-- ALTER TABLE events ADD COLUMN IF NOT EXISTS host_user TEXT;
+-- ALTER TABLE events ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT true;
+-- ALTER TABLE events ADD COLUMN IF NOT EXISTS has_gst BOOLEAN DEFAULT false;
+-- ALTER TABLE events ADD COLUMN IF NOT EXISTS has_platform_fee BOOLEAN DEFAULT false;
+-- ALTER TABLE events ADD COLUMN IF NOT EXISTS has_payment_charge BOOLEAN DEFAULT false;
+-- ALTER TABLE events ADD COLUMN IF NOT EXISTS gst_percent NUMERIC(5,2);
+-- ALTER TABLE events ADD COLUMN IF NOT EXISTS platform_fee NUMERIC(10,2);
+-- ALTER TABLE events ADD COLUMN IF NOT EXISTS payment_charges NUMERIC(10,2);
 
 -- 2. Ticket Types Table
 CREATE TABLE IF NOT EXISTS ticket_types (

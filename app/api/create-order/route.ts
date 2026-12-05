@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 import Razorpay from "razorpay";
+import { loadTicketAvailability } from "@/lib/load-ticket-availability";
+import { validateTicketSelection } from "@/lib/ticket-availability";
 
 const razorpay = new Razorpay({
   key_id: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID as string,
@@ -11,7 +13,7 @@ export async function POST(req: Request) {
   try {
     const { tickets, coupon } = await req.json();
 
-    if (!tickets || !tickets.length) {
+    if (!Array.isArray(tickets) || !tickets.length || tickets.some(t => !t || !t.id || !Number.isInteger(Number(t.quantity)) || Number(t.quantity) < 1)) {
       return NextResponse.json({ error: "No tickets selected." }, { status: 400 });
     }
 
@@ -30,12 +32,20 @@ export async function POST(req: Request) {
       const ticketIds = tickets.map((t: any) => t.id);
       const { data: dbTickets, error } = await supabase
         .from('ticket_types')
-        .select('id, price')
+        .select('id, price, event_id')
         .in('id', ticketIds);
 
       if (error || !dbTickets) {
         return NextResponse.json({ error: "Failed to fetch secure pricing data." }, { status: 500 });
       }
+
+      const eventIds = [...new Set(dbTickets.map(ticket => ticket.event_id as string))];
+      if (eventIds.length !== 1 || dbTickets.length !== new Set(tickets.map(t => t.id)).size) {
+        return NextResponse.json({ error: "Invalid ticket selection." }, { status: 400 });
+      }
+      const available = await loadTicketAvailability(eventIds);
+      const availabilityError = validateTicketSelection(tickets, available);
+      if (availabilityError) return NextResponse.json({ error: availabilityError }, { status: 409 });
 
       tickets.forEach((clientTicket: any) => {
         const trueDbTicket = dbTickets.find(t => t.id === clientTicket.id);
