@@ -7,11 +7,12 @@ interface TicketModalProps {
   isOpen: boolean;
   ticketTypes: any[];
   eventName: string;
+  eventFillingFast?: boolean;
   onClose: () => void;
   onProceed: (totalAmount: number, tickets: any[]) => void;
 }
 
-export default function TicketModal({ isOpen, ticketTypes, eventName, onClose, onProceed }: TicketModalProps) {
+export default function TicketModal({ isOpen, ticketTypes, eventName, eventFillingFast = false, onClose, onProceed }: TicketModalProps) {
   const [quantities, setQuantities] = useState<{ [key: string]: number }>({
     "early-bird": 0,
     "regular": 0,
@@ -22,23 +23,25 @@ export default function TicketModal({ isOpen, ticketTypes, eventName, onClose, o
   const handleUpdate = (id: string, delta: number) => {
     setQuantities(prev => {
       const newQuantity = (prev[id] || 0) + delta;
-      if (newQuantity < 0) return prev;
+      const ticket = ticketTypes.find(ticket => ticket.id === id);
+      if (newQuantity < 0 || ticket?.soldOut || (ticket?.maxQuantity != null && newQuantity > ticket.maxQuantity)) return prev;
       return { ...prev, [id]: newQuantity };
     });
   };
 
+  const selectedQuantity = (ticket: { id: string; soldOut?: boolean; maxQuantity?: number | null }) => ticket.soldOut ? 0 : Math.min(quantities[ticket.id] || 0, ticket.maxQuantity ?? Infinity);
   const totalAmount = ticketTypes.reduce(
-    (sum, t) => sum + t.price * (quantities[t.id] || 0),
+    (sum, t) => sum + t.price * selectedQuantity(t),
     0
   );
 
-  const totalTickets = Object.values(quantities).reduce((a, b) => a + b, 0);
+  const totalTickets = ticketTypes.reduce((sum, ticket) => sum + selectedQuantity(ticket), 0);
 
   const handleProceedClick = () => {
     if (totalTickets === 0) return;
     const selectedTickets = ticketTypes.map(t => ({
       ...t,
-      quantity: quantities[t.id] || 0
+      quantity: selectedQuantity(t)
     })).filter(t => t.quantity > 0);
 
     onProceed(totalAmount, selectedTickets);
@@ -64,11 +67,17 @@ export default function TicketModal({ isOpen, ticketTypes, eventName, onClose, o
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 md:p-6 space-y-4 bg-[#FAFAFA]">
-          {ticketTypes.map(ticket => (
+          {[...ticketTypes].sort((a, b) => Number(a.price) - Number(b.price)).map(ticket => (
             <div key={ticket.id} className={`p-5 rounded-2xl border-2 transition-all flex flex-col gap-4 bg-white cursor-pointer ${quantities[ticket.id] ? 'border-[#0057FF] shadow-[0_4px_20px_rgba(0,87,255,0.08)]' : 'border-neutral-100 hover:border-neutral-200 hover:shadow-sm'}`}>
               <div className="flex justify-between items-start gap-4">
                 <div className="flex-1">
                   <h4 className="font-bold text-[17px] text-neutral-900">{ticket.name}</h4>
+                  {ticket.soldOut && <p className="text-sm font-bold text-red-600 mt-1">Sold Out</p>}
+                  {(ticket.fillingFast || eventFillingFast) && !ticket.soldOut && ticket.remaining != null && (
+                    <p className="text-sm font-bold text-amber-700 mt-1">
+                      {ticket.fillingFast ? "Filling Fast - " : "Only "}{ticket.remaining} slot{ticket.remaining !== 1 ? "s" : ""} left
+                    </p>
+                  )}
                   <p className="text-[14px] text-neutral-500 mt-1 leading-relaxed">{ticket.description}</p>
                 </div>
                 <div className="text-right flex-shrink-0">
@@ -87,11 +96,12 @@ export default function TicketModal({ isOpen, ticketTypes, eventName, onClose, o
                     <Minus className="w-4 h-4" />
                   </button>
                   <span className="w-8 text-center font-bold text-[17px] text-neutral-900">
-                    {quantities[ticket.id] || 0}
+                    {selectedQuantity(ticket)}
                   </span>
                   <button
                     onClick={(e) => { e.stopPropagation(); handleUpdate(ticket.id, 1); }}
-                    className="p-2 rounded-md text-neutral-400 cursor-pointer hover:text-[#0057FF] hover:bg-blue-50 transition-all font-bold"
+                    disabled={ticket.soldOut || (ticket.maxQuantity != null && selectedQuantity(ticket) >= ticket.maxQuantity)}
+                    className="p-2 rounded-md text-neutral-400 cursor-pointer hover:text-[#0057FF] hover:bg-blue-50 transition-all font-bold disabled:opacity-30 disabled:cursor-not-allowed"
                   >
                     <Plus className="w-4 h-4" />
                   </button>

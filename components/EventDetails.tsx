@@ -14,24 +14,39 @@ export default function EventDetails({ event, onRegisterClick }: EventDetailsPro
   const [showContactPopup, setShowContactPopup] = useState(false);
 
   if (!event) return null;
+  const bookingDisabled = event.availability === "sold_out" || event.is_active === false;
+  const bookingLabel = event.is_active === false ? "Ended" : event.availability === "sold_out" ? "Sold Out" : "Get Tickets";
 
-  const expectationsList = Array.isArray(event?.expectations)
-    ? event.expectations
-    : (typeof event?.expectations === 'string' ? event.expectations.split('\n').filter(Boolean) : []);
+  // Helper to parse potential stringified JSON arrays
+  const parseList = (val: any) => {
+    if (Array.isArray(val)) return val;
+    if (typeof val === "string" && val.trim()) {
+      try {
+        const parsed = JSON.parse(val);
+        if (Array.isArray(parsed)) return parsed;
+      } catch {}
+      return val.split("\n").filter(Boolean);
+    }
+    return [];
+  };
 
-  const termsList = Array.isArray(event?.terms_conditions)
-    ? event.terms_conditions
-    : (typeof event?.terms_conditions === 'string' ? event.terms_conditions.split('\n').filter(Boolean) : []);
+  const expectationsList = parseList(event?.expectations);
+  const termsList = parseList(event?.terms_conditions);
 
   let images: string[] = [];
   if (Array.isArray(event?.image_urls) && event.image_urls.length > 0) {
     images = event.image_urls;
-  } else if (typeof event?.image_urls === 'string') {
-    images = event.image_urls.split(',').map((s: string) => s.trim()).filter(Boolean);
+  } else if (typeof event?.image_urls === "string" && event.image_urls.trim()) {
+    try {
+      const parsed = JSON.parse(event.image_urls);
+      if (Array.isArray(parsed) && parsed.length > 0) images = parsed;
+      else images = event.image_urls.split(",").map((s: string) => s.trim()).filter(Boolean);
+    } catch {
+      images = event.image_urls.split(",").map((s: string) => s.trim()).filter(Boolean);
+    }
   } else if (event?.image_url) {
     images = [event.image_url];
   } else {
-    // Mock fallback images to visibly verify the UI locally until real data is updated in production DB
     images = [
       "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1200&q=80",
       "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=1200&q=80",
@@ -39,6 +54,19 @@ export default function EventDetails({ event, onRegisterClick }: EventDetailsPro
       "https://images.unsplash.com/photo-1528605248644-14dd04022da1?w=1200&q=80"
     ];
   }
+
+  // Parse contact host info
+  let contactObj: { email?: string; phone?: string; mobile?: string } | null = null;
+  const rawContact = event?.contact_host || event?.contact_us;
+  if (typeof rawContact === "object" && rawContact !== null) {
+    contactObj = rawContact;
+  } else if (typeof rawContact === "string" && rawContact.trim()) {
+    try {
+      contactObj = JSON.parse(rawContact);
+    } catch {}
+  }
+
+  const hostProfileUrl = event?.hostUser || event?.host_user || "#";
 
   return (
     <div className="w-full max-w-6xl mx-auto my-auto md:py-8 lg:py-12 md:px-6">
@@ -125,6 +153,11 @@ export default function EventDetails({ event, onRegisterClick }: EventDetailsPro
           <h1 className="text-3xl md:text-4xl font-black text-neutral-900 tracking-tight leading-[1.1] mb-5">
             {event?.name || 'Event Title'}
           </h1>
+          {event.is_active !== false && event.availability && event.availability !== "available" && (
+            <p className={`text-sm font-bold mb-5 ${event.availability === "sold_out" ? "text-red-600" : "text-amber-700"}`}>
+              {event.availability === "sold_out" ? "Sold Out" : "Filling Fast"}
+            </p>
+          )}
 
           {/* Host Profile */}
           <div className="flex items-center gap-4 py-4 border-y border-neutral-100 mb-6">
@@ -139,7 +172,7 @@ export default function EventDetails({ event, onRegisterClick }: EventDetailsPro
               <p className="text-xs text-neutral-400 font-bold tracking-wider uppercase mb-0.5">Organized by</p>
               <p className="text-base font-bold text-neutral-900">{event?.event_host}</p>
             </div>
-            <button className="ml-auto bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-sm font-bold py-2.5 px-5 rounded-full cursor-pointer transition-colors" onClick={() => window.open(event?.hostUser, "_blank")}>
+            <button className="ml-auto bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-sm font-bold py-2.5 px-5 rounded-full cursor-pointer transition-colors" onClick={() => window.open(hostProfileUrl, "_blank")}>
               Follow
             </button>
           </div>
@@ -204,7 +237,7 @@ export default function EventDetails({ event, onRegisterClick }: EventDetailsPro
                 </div>
               )}
 
-              {event?.contact_host && (
+              {(contactObj || event?.contact_host || event?.contact_us) && (
                 <div className="mt-6 mb-4 flex justify-center border-t border-neutral-100 pt-6">
                   <button
                     onClick={() => setShowContactPopup(true)}
@@ -225,14 +258,15 @@ export default function EventDetails({ event, onRegisterClick }: EventDetailsPro
           <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-neutral-100 p-4 md:absolute md:hidden md:bottom-0 md:left-auto md:right-0 md:w-7/12 lg:w-1/2 md:p-6 z-20 shadow-[0_-20px_40px_rgba(0,0,0,0.03)]">
             <div className="flex items-center justify-between gap-4 max-w-[640px] mx-auto md:max-w-none">
               <div className="min-w-0">
-                <p className="text-[11px] text-neutral-500 font-bold tracking-widest uppercase mb-0.5">Tickets from</p>
-                <p className="text-xl md:text-2xl font-black text-neutral-900 truncate">₹{event?.startTicket}.00</p>
+                <p className="text-[11px] text-neutral-500 font-bold tracking-widest uppercase mb-0.5">{event.availability === "filling_fast" || event.startTicketFillingFast ? "Filling Fast" : "Tickets from"}</p>
+                <p className="text-xl md:text-2xl font-black text-neutral-900 truncate">{event.startTicket == null ? "Sold Out" : `₹${Number(event.startTicket).toFixed(2)}`}</p>
               </div>
               <button
                 onClick={onRegisterClick}
-                className="flex-shrink-0 cursor-pointer bg-[#0057FF] hover:bg-[#0046CC] text-white font-bold text-[17px] py-3.5 px-8 md:py-4 md:px-12 rounded-2xl shadow-[0_8px_20px_rgba(0,87,255,0.25)] transition-all transform active:scale-[0.98] w-full max-w-[180px] md:max-w-[240px] text-center"
+                disabled={bookingDisabled}
+                className="flex-shrink-0 cursor-pointer bg-[#0057FF] hover:bg-[#0046CC] disabled:bg-neutral-200 disabled:text-neutral-500 disabled:shadow-none disabled:cursor-not-allowed text-white font-bold text-[17px] py-3.5 px-8 md:py-4 md:px-12 rounded-2xl shadow-[0_8px_20px_rgba(0,87,255,0.25)] transition-all transform active:scale-[0.98] w-full max-w-[180px] md:max-w-[240px] text-center"
               >
-                Get Tickets
+                {bookingLabel}
               </button>
             </div>
           </div>
@@ -242,21 +276,22 @@ export default function EventDetails({ event, onRegisterClick }: EventDetailsPro
         <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-neutral-100 p-4 hidden md:absolute md:block md:bottom-0 md:left-auto md:right-0 md:w-7/12 md:px-6 md:py-4 z-20 shadow-[0_-20px_40px_rgba(0,0,0,0.03)]">
           <div className="flex items-center justify-between gap-4 max-w-[640px] mx-auto md:max-w-none">
             <div className="min-w-0">
-              <p className="text-[11px] text-neutral-500 font-bold tracking-widest uppercase mb-0.5">Tickets from</p>
-              <p className="text-xl md:text-2xl font-black text-neutral-900 truncate">₹{event?.startTicket}.00</p>
+              <p className="text-[11px] text-neutral-500 font-bold tracking-widest uppercase mb-0.5">{event.availability === "filling_fast" || event.startTicketFillingFast ? "Filling Fast" : "Tickets from"}</p>
+              <p className="text-xl md:text-2xl font-black text-neutral-900 truncate">{event.startTicket == null ? "Sold Out" : `₹${Number(event.startTicket).toFixed(2)}`}</p>
             </div>
             <button
               onClick={onRegisterClick}
-              className="flex-shrink-0 cursor-pointer bg-[#0057FF] hover:bg-[#0046CC] text-white font-bold text-[17px] py-3.5 px-8 md:py-4 md:px-12 rounded-2xl shadow-[0_8px_20px_rgba(0,87,255,0.25)] transition-all transform active:scale-[0.98] w-full max-w-[180px] md:max-w-[240px] text-center"
+              disabled={bookingDisabled}
+              className="flex-shrink-0 cursor-pointer bg-[#0057FF] hover:bg-[#0046CC] disabled:bg-neutral-200 disabled:text-neutral-500 disabled:shadow-none disabled:cursor-not-allowed text-white font-bold text-[17px] py-3.5 px-8 md:py-4 md:px-12 rounded-2xl shadow-[0_8px_20px_rgba(0,87,255,0.25)] transition-all transform active:scale-[0.98] w-full max-w-[180px] md:max-w-[240px] text-center"
             >
-              Get Tickets
+              {bookingLabel}
             </button>
           </div>
         </div>
       </div>
 
       {/* Contact Organizer Popup */}
-      {showContactPopup && event?.contact_host && (
+      {showContactPopup && (contactObj || event?.contact_host || event?.contact_us) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm transition-opacity">
           <div className="bg-white rounded-3xl p-6 md:p-8 max-w-sm w-full shadow-2xl relative animate-in zoom-in-95">
             <button
@@ -269,16 +304,16 @@ export default function EventDetails({ event, onRegisterClick }: EventDetailsPro
             <p className="text-neutral-500 text-[15px] font-medium mb-6">Reach out to the organizer for any queries regarding this event.</p>
 
             <div className="flex flex-col gap-3">
-              {event.contact_host?.email && (
-                <a href={`mailto:${event.contact_host?.email}`} className="flex items-center gap-3 p-4 rounded-xl bg-[#F8F9FA] hover:bg-[#F1F3F5] transition-colors border border-neutral-100">
+              {(contactObj?.email || event?.contact_host?.email || event?.contact_us?.email) && (
+                <a href={`mailto:${contactObj?.email || event?.contact_host?.email || event?.contact_us?.email}`} className="flex items-center gap-3 p-4 rounded-xl bg-[#F8F9FA] hover:bg-[#F1F3F5] transition-colors border border-neutral-100">
                   <Mail className="w-5 h-5 text-[#0057FF]" />
-                  <span className="font-bold text-neutral-900 text-sm">{event.contact_host?.email}</span>
+                  <span className="font-bold text-neutral-900 text-sm">{contactObj?.email || event?.contact_host?.email || event?.contact_us?.email}</span>
                 </a>
               )}
-              {event.contact_host?.phone && (
-                <a href={`tel:${event.contact_host?.phone}`} className="flex items-center gap-3 p-4 rounded-xl bg-[#F8F9FA] hover:bg-[#F1F3F5] transition-colors border border-neutral-100">
+              {(contactObj?.phone || contactObj?.mobile || event?.contact_host?.phone || event?.contact_us?.phone) && (
+                <a href={`tel:${contactObj?.phone || contactObj?.mobile || event?.contact_host?.phone || event?.contact_us?.phone}`} className="flex items-center gap-3 p-4 rounded-xl bg-[#F8F9FA] hover:bg-[#F1F3F5] transition-colors border border-neutral-100">
                   <Phone className="w-5 h-5 text-[#0057FF]" />
-                  <span className="font-bold text-neutral-900 text-sm">{event.contact_host?.phone}</span>
+                  <span className="font-bold text-neutral-900 text-sm">{contactObj?.phone || contactObj?.mobile || event?.contact_host?.phone || event?.contact_us?.phone}</span>
                 </a>
               )}
             </div>

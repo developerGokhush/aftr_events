@@ -83,6 +83,7 @@ export default function CreateBooking() {
       const validTickets = ticketTypes
         .filter(t => selectedTickets[t.id] > 0)
         .map(t => ({
+          id: t.id,
           name: t.name,
           quantity: selectedTickets[t.id],
           price: Number(t.price),

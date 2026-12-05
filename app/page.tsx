@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Search, Plus, MapPin, Ticket, ShieldCheck, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import EventCard from "@/components/EventCard";
+import { withEventAvailability } from "@/lib/load-ticket-availability";
 
 export default function Home() {
   const [events, setEvents] = useState<any[]>([]);
@@ -25,7 +26,7 @@ export default function Home() {
           .limit(3);
           
         if (!error && data) {
-           setEvents(data);
+           setEvents(await withEventAvailability(data));
         }
       } catch (e: any) {
          if (e.message === "MOCK_ENV") {
