@@ -57,7 +57,7 @@ export default function EventPage({ params }: { params: Promise<{ eventId: strin
 
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA] flex flex-col font-sans text-neutral-900 selection:bg-[#0057FF]/20 selection:text-neutral-900 animate-page-transition">
+    <main className="min-h-screen bg-[#FAFAFA] flex flex-col font-sans text-neutral-900 selection:bg-[#0057FF]/20 selection:text-neutral-900">
       {isLoadingEvent ? (
         <div className="flex-1 flex items-center justify-center min-h-screen">
           <p className="animate-pulse text-neutral-400 font-medium text-sm tracking-wide">Loading Event...</p>

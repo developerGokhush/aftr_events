@@ -28,12 +28,12 @@ export default function EventCard({ event }: EventCardProps) {
   return (
     <div
       onClick={() => event?.is_active !== false && router.push(`/events/${event.id}`)}
-      className={`group bg-white cursor-pointer rounded-[2rem] border border-neutral-200 overflow-hidden flex flex-col ${event?.is_active === false ? 'grayscale opacity-60 cursor-not-allowed shadow-none' : 'shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:shadow-[0_10px_40px_rgba(0,0,0,0.08)] transition-all cursor-pointer'}`}
+      className={`group bg-white rounded-[2rem] border border-neutral-200 overflow-hidden flex flex-col min-w-0 ${event?.is_active === false ? 'cursor-not-allowed shadow-none' : 'shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:shadow-[0_10px_40px_rgba(0,0,0,0.08)] transition-all cursor-pointer'}`}
     >
       <div className="relative w-full aspect-[4/3] bg-neutral-100 overflow-hidden">
-        {firstImage && <img src={firstImage} alt={event?.name || "Event"} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />}
+        {firstImage && <img src={firstImage} alt={event?.name || "Event"} className={`w-full h-full object-cover ${event?.is_active === false ? "grayscale opacity-60" : "group-hover:scale-105 transition-transform duration-500"}`} />}
         {event?.is_active === false && (
-          <div className="absolute inset-0 bg-white/20 backdrop-blur-[1.5px] z-10 flex items-center justify-center">
+          <div className="absolute inset-0 bg-white/20 z-10 flex items-center justify-center">
             <div className="bg-white/95 text-neutral-800 font-bold px-4 py-2 rounded-xl shadow-sm border border-neutral-200 uppercase tracking-widest text-[13px]">
               Ended
             </div>

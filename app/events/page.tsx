@@ -40,7 +40,7 @@ export default function EventsDirectory() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] font-sans text-neutral-900 selection:bg-[#0057FF]/20 selection:text-neutral-900">
+    <div className="bg-[#FAFAFA] font-sans text-neutral-900 selection:bg-[#0057FF]/20 selection:text-neutral-900">
 
       {/* Header */}
       <div className="bg-white border-b border-neutral-100 py-10 md:py-16 px-6">

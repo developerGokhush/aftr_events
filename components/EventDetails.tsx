@@ -70,7 +70,7 @@ export default function EventDetails({ event, onRegisterClick }: EventDetailsPro
 
   return (
     <div className="w-full max-w-6xl mx-auto my-auto md:py-8 lg:py-12 md:px-6">
-      <div className="flex flex-col md:flex-row bg-white md:shadow-[0_0_60px_rgba(0,0,0,0.05)] md:rounded-[2.5rem] overflow-hidden min-h-screen md:min-h-[80vh] relative pb-32 md:pb-0">
+      <div className="flex flex-col md:flex-row bg-white md:shadow-[0_0_60px_rgba(0,0,0,0.05)] md:rounded-[2.5rem] overflow-hidden min-h-screen md:min-h-[80vh] relative pb-[calc(8rem+env(safe-area-inset-bottom))] md:pb-0">
 
         {/* Event Gallery (Left on Desktop, Top on Mobile) */}
         <div className="relative w-full md:w-5/12 lg:w-5/12 overflow-hidden md:flex-shrink-0 flex flex-col bg-[#FAFAFA] p-4 md:p-8">
@@ -255,7 +255,7 @@ export default function EventDetails({ event, onRegisterClick }: EventDetailsPro
             </div>
           </div>
 
-          <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-neutral-100 p-4 md:absolute md:hidden md:bottom-0 md:left-auto md:right-0 md:w-7/12 lg:w-1/2 md:p-6 z-20 shadow-[0_-20px_40px_rgba(0,0,0,0.03)]">
+          <div role="region" aria-label="Mobile ticket booking" className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-3 right-3 bg-white border border-neutral-200 rounded-2xl p-4 md:hidden z-30 shadow-[0_4px_24px_rgba(0,0,0,0.14)]">
             <div className="flex items-center justify-between gap-4 max-w-[640px] mx-auto md:max-w-none">
               <div className="min-w-0">
                 <p className="text-[11px] text-neutral-500 font-bold tracking-widest uppercase mb-0.5">{event.availability === "filling_fast" || event.startTicketFillingFast ? "Filling Fast" : "Tickets from"}</p>
@@ -264,7 +264,7 @@ export default function EventDetails({ event, onRegisterClick }: EventDetailsPro
               <button
                 onClick={onRegisterClick}
                 disabled={bookingDisabled}
-                className="flex-shrink-0 cursor-pointer bg-[#0057FF] hover:bg-[#0046CC] disabled:bg-neutral-200 disabled:text-neutral-500 disabled:shadow-none disabled:cursor-not-allowed text-white font-bold text-[17px] py-3.5 px-8 md:py-4 md:px-12 rounded-2xl shadow-[0_8px_20px_rgba(0,87,255,0.25)] transition-all transform active:scale-[0.98] w-full max-w-[180px] md:max-w-[240px] text-center"
+                className="flex-shrink-0 cursor-pointer bg-[#0057FF] hover:bg-[#0046CC] disabled:bg-neutral-200 disabled:text-neutral-500 disabled:shadow-none disabled:cursor-not-allowed text-white font-bold text-[15px] py-3.5 px-5 rounded-xl shadow-[0_8px_20px_rgba(0,87,255,0.25)] transition-all transform active:scale-[0.98] text-center"
               >
                 {bookingLabel}
               </button>
