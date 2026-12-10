@@ -1,44 +1,35 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import SuccessView from "@/components/SuccessView";
+import { TicketSkeleton } from "@/components/aftr/skeleton";
+import { EmptyState } from "@/components/aftr/states";
+import { uuidPattern } from "@/lib/aftr-model";
+
+type Selection = { ids: string[]; tickets: { name: string; quantity: number }[] };
 
 export default function SuccessPage() {
-  const router = useRouter();
-  const [qrCodes, setQrCodes] = useState<string[]>([]);
-  const [tickets, setTickets] = useState<any[]>([]);
-  const [isReady, setIsReady] = useState(false);
+  const [selection, setSelection] = useState<Selection | null>();
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const storedCodes = sessionStorage.getItem("success_qrcodes");
-      const storedTickets = sessionStorage.getItem("success_tickets");
-      if (!storedCodes) {
-        // Redirect back home if accessed empty
-        router.push("/events");
-        return;
-      }
-      setQrCodes(JSON.parse(storedCodes));
-      if (storedTickets) {
-        setTickets(JSON.parse(storedTickets));
-      }
-      setIsReady(true);
+    const frame = requestAnimationFrame(() => {
+      try {
+        const codes: unknown = JSON.parse(sessionStorage.getItem("success_qrcodes") || "[]");
+        const tickets: unknown = JSON.parse(sessionStorage.getItem("success_tickets") || "[]");
+        const ids = Array.isArray(codes) ? codes.filter(id => typeof id === "string" && uuidPattern.test(id)) : [];
+        if (ids.length) {
+          setSelection({ ids, tickets: Array.isArray(tickets) ? tickets : [] });
+          return;
+        }
+      } catch {}
+      setSelection(null);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
-      // Optional: clear to prevent replays
-      // sessionStorage.removeItem("success_qrcodes");
-      // sessionStorage.removeItem("checkout_amount");
-      // sessionStorage.removeItem("checkout_tickets");
-    }
-  }, [router]);
+  if (selection === undefined) return <TicketSkeleton confirmation />;
+  if (!selection) return <main className="af-wrap af-section"><EmptyState heading="h1" title="No recent booking in this tab"
+    text="Confirmed tickets are saved in My Passes." href="/passes" label="My Passes" /></main>;
 
-  if (!isReady) {
-    return (
-      <div className="flex-1 max-w-[640px] mx-auto w-full bg-[#FAFAFA] min-h-screen flex justify-center items-center">
-        <p className="animate-pulse text-neutral-400 font-medium">Loading ticket data...</p>
-      </div>
-    );
-  }
-
-  return <SuccessView qrCodes={qrCodes} tickets={tickets} />;
+  return <SuccessView bookingIds={selection.ids} tickets={selection.tickets} />;
 }

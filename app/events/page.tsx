@@ -1,77 +1,56 @@
-"use client";
+import Link from "next/link";
+import { Suspense } from "react";
+import { Search } from "lucide-react";
+import { DirectorySkeleton } from "@/components/aftr/route-skeletons";
+import { EmptyState, EventTile, PageIntro, PublicShell } from "@/components/aftr/site";
+import { LoadError } from "@/components/aftr/states";
+import { categories } from "@/lib/aftr-model";
+import { getPublicEvents } from "@/lib/aftr-public";
+import { matchesArea } from "@/lib/aftr-location";
+import { getBrowseArea } from "@/lib/browse-area";
 
-import { useEffect, useState } from "react";
-import EventCard from "@/components/EventCard";
-import { withEventAvailability } from "@/lib/load-ticket-availability";
+export const metadata = { title: "Experiences" };
+export const dynamic = "force-dynamic";
 
-export default function EventsDirectory() {
-  const [events, setEvents] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
+async function EventResults({ area, query, category, past }: { area: string; query: string; category?: string; past: boolean }) {
+  const { events, unavailable, inventoryUnavailable } = await getPublicEvents();
+  if (unavailable) return <LoadError title="Events couldn’t load" text="Try again to see what’s on in Hyderabad." />;
+  const filtered = events.filter(event => event.upcoming !== past && (!category || event.category === category) && matchesArea(area, event.locality, event.venue, event.name) &&
+    [event.name, event.venue, event.locality, event.category].join(" ").toLowerCase().includes(query.toLowerCase()));
+  return <>
+    <h2 className="af-result-label">{past ? "Past experiences" : "Upcoming experiences"}{area && ` in ${area}`} · {filtered.length}</h2>
+    {!past && inventoryUnavailable && filtered.length > 0 && <div className="mb-4"><LoadError compact title="Ticket availability couldn’t load" text="You can still browse the events below." /></div>}
+    {filtered.length ? <div className="af-grid">{filtered.map(event => <EventTile key={event.id} event={event} />)}</div> :
+      <EmptyState title={query || category ? "No events match your filters" : area ? `No events in ${area} yet` : "Nothing on this list yet"} text="Browse events across Hyderabad or check back for new experiences." href={past ? "/events?view=past&area=all" : "/events?area=all"} label={query || category ? "Clear filters" : "Browse all Hyderabad"} />}
+  </>;
+}
 
-  useEffect(() => {
-    async function loadEvents() {
-      try {
-        const { supabase } = await import("@/lib/supabase");
-        if (!process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL === "https://your-project.supabase.co") {
-          throw new Error("Supabase URL mock");
-        }
+export default async function EventsPage({ searchParams }: { searchParams: Promise<{ q?: string; category?: string; view?: string; area?: string }> }) {
+  const [params, savedArea] = await Promise.all([searchParams, getBrowseArea()]);
+  const area = params.area === "all" ? "" : savedArea;
+  const query = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
+  const category = categories.find(item => item === params.category);
+  const past = params.view === "past";
+  const href = (options: { category?: string; past: boolean }) => {
+    const url = new URLSearchParams();
+    if (query) url.set("q", query);
+    if (options.category) url.set("category", options.category);
+    if (options.past) url.set("view", "past");
+    if (params.area === "all") url.set("area", "all");
+    return url.size ? `/events?${url}` : "/events";
+  };
 
-        // Fetch ALL events ordered by active status first, then by newest
-        const { data, error } = await supabase.from('events').select('*').order('is_active', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false });
-        if (error || !data) throw new Error("Could not fetch upcoming events");
-
-        setEvents(await withEventAvailability(data));
-      } catch (e) {
-        if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_URL !== "https://your-project.supabase.co") {
-          console.error("Could not load event availability", e);
-          setLoadError(true);
-          return;
-        }
-        console.log("Mock fallback events loaded (Database unavailable)");
-        setEvents([
-          { "idx": 1, "id": "c4eb26fd-c1f5-44ca-b99b-96ace219c8b5", "created_at": "2026-04-16 20:49:05.081555+00", "name": "Lippan Art Workshop - The art for the heart ", "description": "Discover the beauty of traditional Lippan Art, a traditional mural art of Kutch, Gujrat made with wood board, clay, acrylic paint, and mirrors. In this hands-on workshop, you’ll learn the basics of this unique art form and create your own decorative Lippan artwork to take home. ✨\n\nWhether you're a beginner or someone who loves creativity, this workshop is designed to help you relax, explore your artistic side, and connect with others who enjoy art and crafts.", "venue": "Antidote Coffee, Gachibowli", "date": "25 Apr, Saturday", "time": "04:00 PM", "location": "https://maps.app.goo.gl/7cgreqhTyEYC9SjD7", "expectations": ["Hands-on Lippan art making from scratch", "Learn modern techniques + mirror work", "Simple step-by-step guidance", "All materials provided", "Personal assistance during workshop", "Fun and relaxing experience", "Take home your own artwork"], "image_urls": ["https://rwlcstbqusxtlqmocmob.supabase.co/storage/v1/object/public/event_images/Lippan%20Art%20Workshop/1.png", "https://rwlcstbqusxtlqmocmob.supabase.co/storage/v1/object/public/event_images/Lippan%20Art%20Workshop/2.png"], "event_host": "Aftr Hyderabad", "host_user": "https://www.instagram.com/the_artful.tales", "is_active": true, "has_gst": false, "has_platform_fee": false, "has_payment_charge": false, "gst_percent": "18", "platform_fee": "10", "payment_charges": "2", "terms_conditions": ["If the event is cancelled by the organizers, the event fee will be refunded (excluding transaction charges).", "If you are unable to attend after registration, the amount will not be refundable.", "Spot registrations are subject to availability.", "We recommend *pre-registration to secure your slot*."], "contact_host": "{\"mobile\":\"91 9908946604\",\"email\":\"info@gokhush.com\"}" }
-        ]);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    loadEvents();
-  }, []);
-
-  return (
-    <div className="bg-[#FAFAFA] font-sans text-neutral-900 selection:bg-[#0057FF]/20 selection:text-neutral-900">
-
-      {/* Header */}
-      <div className="bg-white border-b border-neutral-100 py-10 md:py-16 px-6">
-        <div className="max-w-6xl mx-auto">
-          <div className="inline-flex items-center font-bold text-xs uppercase tracking-widest text-[#0057FF] mb-4 bg-blue-50 px-3 py-1.5 rounded-full">
-            The AFTR Directory
-          </div>
-          <h1 className="text-4xl md:text-5xl font-black tracking-tight mb-4">Events by Aftr.</h1>
-          <p className="text-neutral-500 text-[17px] max-w-2xl font-medium leading-relaxed">
-            Find your next favorite community gathering. Explore curated spaces crafted for genuine connections and laid-back energy.
-          </p>
-        </div>
+  return <PublicShell><main>
+    <PageIntro eyebrow="AFTR Experiences" title="Find your next plan." text="From music and movement to hands-on workshops, discover what Hyderabad is getting together for." />
+    <section className="af-wrap af-section af-directory">
+      <div className="af-directory-tools">
+        <div className="af-segments" aria-label="Event schedule"><Link aria-current={!past ? "page" : undefined} href={href({ category, past: false })}>Upcoming</Link><Link aria-current={past ? "page" : undefined} href={href({ category, past: true })}>Past events</Link></div>
+        <form action="/events" className="af-search"><Search size={18} /><input aria-label="Search events" name="q" placeholder="Search events or venues" defaultValue={query} />{category && <input type="hidden" name="category" value={category} />}{past && <input type="hidden" name="view" value="past" />}{params.area === "all" && <input type="hidden" name="area" value="all" />}<button type="submit">Search</button></form>
       </div>
-
-      {/* Grid */}
-      <div className="max-w-6xl mx-auto px-6 py-12 md:py-16">
-        {isLoading ? (
-          <div className="flex justify-center py-20">
-            <p className="animate-pulse text-neutral-400 font-medium tracking-wide">Loading events catalog...</p>
-          </div>
-        ) : loadError ? (
-          <p role="alert" className="text-neutral-600">Unable to load events. Please refresh and try again.</p>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {events.map(event => (
-              <EventCard key={event.id} event={event} />
-            ))}
-          </div>
-        )}
-      </div>
-
-    </div>
-  );
+      <div className="af-filters" aria-label="Event categories">{[undefined, ...categories].map(item => <Link key={item ?? "all"} aria-current={category === item ? "page" : undefined} href={href({ category: item, past })}>{item ?? "All events"}</Link>)}</div>
+      <Suspense key={JSON.stringify([area, query, category, past])} fallback={<DirectorySkeleton label="Loading event results" />}>
+        <EventResults area={area} query={query} category={category} past={past} />
+      </Suspense>
+    </section>
+  </main></PublicShell>;
 }

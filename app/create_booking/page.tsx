@@ -1,12 +1,22 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { Minus, Plus } from "lucide-react";
+import { LoadingArea, SkeletonFields, SkeletonRows } from "@/components/aftr/skeleton";
+import { EmptyState, LoadError } from "@/components/aftr/states";
+import { money } from "@/lib/aftr-model";
 import { supabase } from "@/lib/supabase";
+
+type EventOption = { id: string; name: string; date: string | null };
+type TicketOption = { id: string; name: string; price: number | string; is_listed?: boolean };
 
 export default function CreateBooking() {
   const [loadingEvents, setLoadingEvents] = useState(true);
-  const [events, setEvents] = useState<any[]>([]);
-  const [ticketTypes, setTicketTypes] = useState<any[]>([]);
+  const [events, setEvents] = useState<EventOption[]>([]);
+  const [eventsError, setEventsError] = useState(false);
+  const [eventsAttempt, setEventsAttempt] = useState(0);
+  const [ticketsAttempt, setTicketsAttempt] = useState(0);
+  const [ticketResult, setTicketResult] = useState<{ eventId: string; types: TicketOption[]; error?: boolean }>();
   const [selectedTickets, setSelectedTickets] = useState<{ [key: string]: number }>({});
   
   const [loading, setLoading] = useState(false);
@@ -21,48 +31,44 @@ export default function CreateBooking() {
     payment_id: "",
   });
 
-  // Fetch events on mount
   useEffect(() => {
+    const controller = new AbortController();
     async function fetchEvents() {
       try {
-        const { data, error } = await supabase.from('events').select('id, name, date, time').order('created_at', { ascending: false });
+        const { data, error } = await supabase.from("events").select("id,name,date").order("created_at", { ascending: false }).abortSignal(controller.signal);
+        if (controller.signal.aborted) return;
         if (error) throw error;
         setEvents(data || []);
-      } catch (err) {
-        console.error("Failed to load events", err);
+      } catch {
+        if (!controller.signal.aborted) setEventsError(true);
       } finally {
-        setLoadingEvents(false);
+        if (!controller.signal.aborted) setLoadingEvents(false);
       }
     }
-    fetchEvents();
-  }, []);
+    void fetchEvents();
+    return () => controller.abort();
+  }, [eventsAttempt]);
 
-  // Fetch tickets when event changes
   useEffect(() => {
+    const eventId = formData.event_id;
+    if (!eventId) return;
+    const controller = new AbortController();
     async function fetchTickets() {
-      if (!formData.event_id) {
-        setTicketTypes([]);
-        setSelectedTickets({});
-        return;
-      }
       try {
-        const { data, error } = await supabase.from('ticket_types').select('*').eq('event_id', formData.event_id);
+        const { data, error } = await supabase.from("ticket_types").select("*").eq("event_id", eventId).abortSignal(controller.signal);
+        if (controller.signal.aborted) return;
         if (error) throw error;
-        
-        setTicketTypes(data || []);
-        
-        // Initialize ticket counts to 0
-        const initialSelected: { [key: string]: number } = {};
-        (data || []).forEach(t => {
-          initialSelected[t.id] = 0;
-        });
-        setSelectedTickets(initialSelected);
-      } catch (err) {
-        console.error("Failed to load ticket types", err);
+        setTicketResult({ eventId, types: (data ?? []).filter(ticket => ticket.is_listed !== false) });
+      } catch {
+        if (!controller.signal.aborted) setTicketResult({ eventId, types: [], error: true });
       }
     }
-    fetchTickets();
-  }, [formData.event_id]);
+    void fetchTickets();
+    return () => controller.abort();
+  }, [formData.event_id, ticketsAttempt]);
+
+  const currentTickets = ticketResult?.eventId === formData.event_id ? ticketResult : undefined;
+  const ticketTypes = currentTickets?.types ?? [];
 
   const handleTicketChange = (ticketId: string, increment: number) => {
     setSelectedTickets(prev => {
@@ -98,6 +104,7 @@ export default function CreateBooking() {
       }
 
       const payload = {
+        manual: true,
         razorpayData: {
           id: formData.payment_id,
         },
@@ -138,179 +145,66 @@ export default function CreateBooking() {
       ticketTypes.forEach(t => { resetCounts[t.id] = 0; });
       setSelectedTickets(resetCounts);
       
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to record the booking.");
     } finally {
       setLoading(false);
     }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    const { name, value } = e.target;
+    if (name === "event_id") { setSelectedTickets({}); setTicketResult(undefined); }
+    setFormData(previous => ({ ...previous, [name]: value }));
   };
 
   const totalSelectedCount = Object.values(selectedTickets).reduce((a, b) => a + b, 0);
 
-  return (
-    <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden p-8">
-        <h2 className="text-3xl font-black text-gray-900 text-center mb-8">
-          Admin Booking Creator
-        </h2>
-        
-        {success && (
-          <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-xl relative mb-6 backdrop-blur">
-            <strong className="font-bold">Success!</strong>
-            <span className="block sm:inline"> Tickets generated and email triggered.</span>
-          </div>
-        )}
-
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl relative mb-6">
-            <strong className="font-bold">Error:</strong>
-            <span className="block sm:inline"> {error}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-6 text-black">
-          {/* USER DETAILS */}
-          <div className="space-y-4 bg-gray-50 p-5 rounded-2xl border border-gray-100">
-            <h3 className="font-bold text-gray-800 border-b pb-2">Guest Details</h3>
-            
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
-              <input
-                type="text"
-                name="name"
-                required
-                placeholder="Attendee Name"
-                value={formData.name}
-                onChange={handleChange}
-                className="block w-full border border-gray-300 rounded-xl py-3 px-4 focus:ring-[#0057FF]/20 focus:border-[#0057FF] sm:text-sm text-black"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-              <input
-                type="email"
-                name="email"
-                required
-                placeholder="attendee@example.com"
-                value={formData.email}
-                onChange={handleChange}
-                className="block w-full border border-gray-300 rounded-xl py-3 px-4 focus:ring-[#0057FF]/20 focus:border-[#0057FF] sm:text-sm text-black"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
-              <input
-                type="tel"
-                name="phone"
-                required
-                placeholder="e.g. 9876543210"
-                value={formData.phone}
-                onChange={handleChange}
-                className="block w-full border border-gray-300 rounded-xl py-3 px-4 focus:ring-[#0057FF]/20 focus:border-[#0057FF] sm:text-sm text-black"
-              />
-            </div>
-          </div>
-
-          {/* EVENT AND TICKETS DETAILS */}
-          <div className="space-y-4 bg-gray-50 p-5 rounded-2xl border border-gray-100">
-            <h3 className="font-bold text-gray-800 border-b pb-2">Event & Tickets</h3>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Select Event</label>
-              <select
-                name="event_id"
-                required
-                value={formData.event_id}
-                onChange={handleChange}
-                disabled={loadingEvents}
-                className="block w-full border border-gray-300 rounded-xl py-3 px-4 focus:ring-[#0057FF]/20 focus:border-[#0057FF] sm:text-sm text-black bg-white disabled:opacity-50"
-              >
-                <option value="">{loadingEvents ? "Loading Events..." : "-- Choose an Event --"}</option>
-                {events.map((evt) => (
-                  <option key={evt.id} value={evt.id}>
-                    {evt.name} ({evt.date || "No Date"})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {formData.event_id && ticketTypes.length > 0 && (
-              <div className="space-y-3 pt-3">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Select Tickets</label>
-                {ticketTypes.map(ticket => (
-                     <div key={ticket.id} className="flex items-center justify-between bg-white border border-gray-200 p-3 rounded-xl shadow-sm">
-                       <div className="flex flex-col max-w-[200px]">
-                           <span className="font-bold text-gray-900 text-sm truncate">{ticket.name}</span>
-                           <span className="text-gray-500 text-xs">₹{ticket.price}</span>
-                       </div>
-                       <div className="flex items-center gap-3">
-                         <button
-                            type="button"
-                            onClick={() => handleTicketChange(ticket.id, -1)}
-                            disabled={!selectedTickets[ticket.id]}
-                            className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center font-bold text-gray-600 disabled:opacity-30 disabled:bg-gray-100"
-                         >
-                            -
-                         </button>
-                         <span className="w-4 text-center font-bold text-sm">{selectedTickets[ticket.id] || 0}</span>
-                         <button
-                            type="button"
-                           onClick={() => handleTicketChange(ticket.id, 1)}
-                            className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center font-bold text-gray-600"
-                         >
-                            +
-                         </button>
-                       </div>
-                     </div>
-                ))}
-              </div>
-            )}
-            
-            {formData.event_id && ticketTypes.length === 0 && (
-                <div className="text-sm text-gray-500 py-2 italic text-center">
-                    No tickets found for this event in the database.
-                </div>
-            )}
-          </div>
-
-          {/* TRANSACTION MANIPULATION */}
-          <div className="space-y-4 bg-blue-50/50 p-5 rounded-2xl border border-blue-100">
-             <h3 className="font-bold text-blue-900 border-b border-blue-100 pb-2 flex justify-between items-center">
-                Payment Tracking
-                <span className="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded uppercase font-bold tracking-widest">Manual Setup</span>
-             </h3>
-             <div>
-              <label className="block text-sm font-bold text-blue-900 mb-1">Payment ID</label>
-              <input
-                type="text"
-                name="payment_id"
-                required
-                placeholder="e.g. manual_cash_collection"
-                value={formData.payment_id}
-                onChange={handleChange}
-                className="block w-full border border-blue-200 rounded-xl py-3 px-4 focus:ring-blue-500/20 focus:border-blue-500 sm:text-sm text-blue-900 bg-white"
-              />
-              <p className="text-xs text-blue-500 mt-2 font-medium">Use internal transaction IDs (e.g. GPay transaction ref, Cash, etc) for admin reference.</p>
-            </div>
-          </div>
-
-          <div className="pt-4">
-            <button
-              type="submit"
-              disabled={loading || totalSelectedCount === 0}
-              className="w-full flex justify-center py-4 px-4 border border-transparent rounded-xl shadow-[0_8px_20px_rgba(0,87,255,0.25)] text-[15px] font-bold text-white bg-[#0057FF] hover:bg-[#0046CC] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#0057FF] disabled:opacity-50 disabled:shadow-none transition-all transform active:scale-[0.98]"
-            >
-              {loading ? "Processing Securely..." : `Issue ${totalSelectedCount} Tickets`}
-            </button>
-          </div>
-        </form>
+  return <form onSubmit={handleSubmit} className="af-form">
+    {success && <p role="status" className="af-panel af-feedback">Booking recorded. The guest can find the ticket in My Passes.</p>}
+    {error && <p role="alert" className="af-panel af-feedback is-error">{error}</p>}
+    <div className="af-workflow-split">
+      <div className="af-stack">
+        <section className="af-panel af-stack"><h2>Guest details</h2>
+          <label>Name<input type="text" name="name" required autoComplete="name" value={formData.name} onChange={handleChange} /></label>
+          <label>Email<input type="email" name="email" required autoComplete="email" value={formData.email} onChange={handleChange} /></label>
+          <label>Phone<input type="tel" name="phone" required autoComplete="tel" value={formData.phone} onChange={handleChange} /></label>
+        </section>
+        <section className="af-panel af-stack"><h2>Payment reference</h2>
+          <label>Payment ID<input type="text" name="payment_id" required value={formData.payment_id} onChange={handleChange} placeholder="Enter a transaction or cash reference" /></label>
+        </section>
       </div>
+      <section className="af-panel af-stack"><h2>Event and tickets</h2>
+        {loadingEvents ? <LoadingArea label="Loading events for manual booking"><SkeletonFields count={1} /></LoadingArea> :
+        eventsError ? <LoadError compact title="Events couldn’t load" onRetry={() => {
+          setEventsError(false);
+          setLoadingEvents(true);
+          setEventsAttempt(attempt => attempt + 1);
+        }} /> :
+        !events.length ? <EmptyState compact title="No events to book" href="/admin/events/new" label="Create event" /> :
+        <div className="af-stack" style={{ gap: 5 }}><label htmlFor="manual-booking-event">Event</label><select id="manual-booking-event" name="event_id" required value={formData.event_id} onChange={handleChange}>
+          <option value="">Choose an event</option>
+          {events.map(event => <option key={event.id} value={event.id}>{event.name}{event.date && ` (${event.date})`}</option>)}
+        </select></div>}
+        {ticketTypes.length > 0 && <ul className="af-workflow-list">{ticketTypes.map(ticket => <li key={ticket.id}>
+          <span><strong>{ticket.name}</strong><small>{money(Number(ticket.price))}</small></span>
+          <div className="af-ticket-quantity af-manual-quantity"><div>
+            <button type="button" aria-label={`Remove one ${ticket.name}`} disabled={!selectedTickets[ticket.id]} onClick={() => handleTicketChange(ticket.id, -1)}><Minus size={16} /></button>
+            <output aria-label={`${ticket.name} quantity`}>{selectedTickets[ticket.id] || 0}</output>
+            <button type="button" aria-label={`Add one ${ticket.name}`} onClick={() => handleTicketChange(ticket.id, 1)}><Plus size={16} /></button>
+          </div></div>
+        </li>)}</ul>}
+        {formData.event_id && (!currentTickets ? <LoadingArea label="Loading ticket tiers"><SkeletonRows count={2} /></LoadingArea> :
+          currentTickets.error ? <LoadError compact title="Ticket tiers couldn’t load" onRetry={() => {
+            setTicketResult(undefined);
+            setTicketsAttempt(attempt => attempt + 1);
+          }} /> :
+          ticketTypes.length === 0 && <EmptyState compact title="No listed ticket tiers" text="Choose another event or add a ticket tier in the event editor."
+            href={`/admin/events/${formData.event_id}`} label="Edit event" />)}
+      </section>
     </div>
-  );
+    <button className="af-button af-black" type="submit" disabled={loading || totalSelectedCount === 0}>
+      {loading ? "Recording booking…" : totalSelectedCount ? `Issue ${totalSelectedCount} ${totalSelectedCount === 1 ? "ticket" : "tickets"}` : "Issue tickets"}
+    </button>
+  </form>;
 }

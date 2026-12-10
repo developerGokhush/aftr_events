@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import "tailwindcss";
+import "./aftr.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Aftr Events",
-  description: "Book your favorite events with Aftr",
+  title: { default: "AFTR.HYD | Life happens. Be there.", template: "%s | AFTR.HYD" },
+  description: "Discover curated events, independent cafés and creative culture across Hyderabad.",
 };
 
 export default function RootLayout({
@@ -27,16 +27,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} antialiased`}
     >
-      <head>
-        <link rel="icon" href="/favicon.ico?v=2" />
-        <link rel="apple-touch-icon" href="/favicon.ico?v=2" />
-        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2" />
-        <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=2" />
-        <link rel="manifest" href="/site.webmanifest?v=2" />
-      </head>
-      <body className="min-h-full flex flex-col bg-stone-50 text-stone-900">
+      <body>
         {children}
         <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
       </body>

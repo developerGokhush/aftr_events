@@ -1,0 +1,43 @@
+import { createHmac, createHash, timingSafeEqual } from "node:crypto";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+
+const cookieName = "aftr-admin";
+const sessionSeconds = 60 * 60 * 8;
+
+export function adminConfigured() {
+  return Boolean(process.env.AFTR_ADMIN_PASSWORD && process.env.AFTR_ADMIN_PASSWORD.length >= 16);
+}
+
+function digest(value: string) {
+  return createHash("sha256").update(value).digest();
+}
+
+function sign(expires: string) {
+  return createHmac("sha256", process.env.AFTR_ADMIN_PASSWORD!).update(`aftr-admin.v1.${expires}`).digest("hex");
+}
+
+export async function isAdmin() {
+  const token = (await cookies()).get(cookieName)?.value;
+  if (!adminConfigured() || !token) return false;
+  const [expires, signature, ...rest] = token?.split(".") ?? [];
+  return Boolean(expires && signature && !rest.length && /^\d+$/.test(expires) &&
+    Number(expires) > Date.now() && timingSafeEqual(digest(signature), digest(sign(expires))));
+}
+
+export async function requireAdmin() {
+  if (!await isAdmin()) redirect("/admin");
+}
+
+export async function startAdminSession(password: string) {
+  if (!adminConfigured() || !timingSafeEqual(digest(password), digest(process.env.AFTR_ADMIN_PASSWORD!))) return false;
+  const expires = String(Date.now() + sessionSeconds * 1000);
+  (await cookies()).set(cookieName, `${expires}.${sign(expires)}`, {
+    httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/", maxAge: sessionSeconds,
+  });
+  return true;
+}
+
+export async function endAdminSession() {
+  (await cookies()).delete(cookieName);
+}

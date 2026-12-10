@@ -114,3 +114,18 @@ test("malformed bookings do not corrupt sales counts; missing ticket_value defau
   ]);
   assert.equal(ticket.sold, 1);
 });
+
+test("recorded admits-per-pass survives a later ticket tier edit", () => {
+  const [ticket] = calculateAvailability([{ ...solo, ticket_value: 3, ticket_limit: 10 }], [
+    booking([{ id: "solo", quantity: 2, ticket_value: 1 }]),
+  ]);
+  assert.equal(ticket.sold, 2);
+  assert.equal(ticket.maxQuantity, 2);
+});
+
+test("individual tiers can fit while the combined selection exceeds the event capacity", () => {
+  const available = calculateAvailability([{ ...solo, ticket_limit: 10 }, { ...couple, ticket_limit: 10 }], [])
+    .map(ticket => ({ ...ticket, eventRemaining: 3 }));
+  assert.equal(validateTicketSelection([{ id: "solo", quantity: 1 }, { id: "couple", quantity: 1 }], available), null);
+  assert.equal(validateTicketSelection([{ id: "solo", quantity: 2 }, { id: "couple", quantity: 1 }], available), "Only 3 places remain for this event.");
+});
