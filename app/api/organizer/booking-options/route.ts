@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   try {
     const db = aftrDb();
     const { data, error } = id
-      ? await db.from("ticket_types").select("id,name,price").eq("event_id", id).or("is_listed.is.null,is_listed.eq.true").order("created_at").order("id")
+      ? await db.from("ticket_types").select("id,name,price").eq("event_id", id).not("is_listed", "is", false).order("created_at").order("id")
       : await db.from("events").select("id,name,date").order("created_at", { ascending: false });
     if (error) throw error;
     return NextResponse.json(data ?? [], { headers });

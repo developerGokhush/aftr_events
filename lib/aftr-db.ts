@@ -1,10 +1,17 @@
 import "server-only";
 import { PostgrestClient } from "@supabase/postgrest-js";
+import { createAftrPostgres } from "./aftr-postgres";
 
-let client: PostgrestClient | undefined;
+let client: Pick<PostgrestClient, "from" | "rpc"> | undefined;
 
 export function aftrDb() {
   if (client) return client;
+
+  if (process.env.DB_HOST || process.env.DB_PORT || process.env.DB_NAME || process.env.DB_USER ||
+      process.env.DB_PASSWORD || process.env.DB_POOL_MAX) {
+    client = createAftrPostgres();
+    return client;
+  }
 
   const privateUrl = process.env.AFTR_DATABASE_API_URL;
   const token = process.env.AFTR_DATABASE_API_TOKEN;

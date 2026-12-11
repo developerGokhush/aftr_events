@@ -1,10 +1,23 @@
 # AFTR on aaPanel PostgreSQL
 
-AFTR has a separate `aftr` database on the aaPanel PostgreSQL cluster. The database gateway uses a dedicated login and a pool of eight PostgreSQL connections. It listens on `127.0.0.1:5714`, requires a server token, and runs under `aftr-postgrest.service`. PostgreSQL accepts connections for the AFTR roles over loopback. The organizer booking form reads ticket options through an authenticated AFTR endpoint.
+AFTR uses a dedicated PostgreSQL database on the aaPanel cluster. The development site runs against `aftr_dev` with its own login and a direct connection through a shared Node PostgreSQL pool.
 
 ## Application configuration
 
-Set `AFTR_DATABASE_API_URL=http://127.0.0.1:5714` and `AFTR_DATABASE_API_TOKEN` in the AFTR app's server environment. Read the token from the server's protected `/etc/aftr-db/api-token` file. For development from another host, forward the gateway port through SSH and set the URL to the forwarded local address. Set both variables together. With both omitted, AFTR uses the existing Supabase data endpoint. Keep credentials out of `NEXT_PUBLIC_` variables.
+On aaPanel, the `aftr-web-dev.service` reads `/etc/aftr-web/development.env`. Set the connection using the same variables as Fixeefy.
+
+```dotenv
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_NAME=aftr_dev
+DB_USER=aftr_dev_web
+DB_PASSWORD=<database password>
+DB_POOL_MAX=4
+```
+
+The login should have access only to its own AFTR database. For local development, put the same settings in `.env.local` and use an SSH tunnel to the server's loopback port. Set `DB_PORT` to the local forwarded port. The pool connects on demand and the SQL migrations manage the schema.
+
+Deployments with no `DB_*` variables continue using their existing gateway or Supabase data configuration. Keep credentials out of `NEXT_PUBLIC_` variables.
 
 Keep the Supabase project URL and service key available for reminder attachments. The current event image URLs also point to Supabase Storage. Database exports carry URLs and attachment metadata. Object files remain in Storage.
 
