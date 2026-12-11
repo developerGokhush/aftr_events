@@ -40,6 +40,6 @@ export function ErrorState(props: StateProps) {
   return <StatePanel {...props} failure />;
 }
 
-export function LoadError({ onRetry, ...props }: StateProps & { onRetry?: () => void | Promise<void> }) {
-  return <StatePanel {...props} failure action={<RetryButton onRetry={onRetry} small={props.compact} />} />;
+export function LoadError({ onRetry, reload, ...props }: StateProps & { onRetry?: () => void | Promise<void>; reload?: boolean }) {
+  return <StatePanel {...props} failure action={<RetryButton onRetry={onRetry} small={props.compact} reload={reload} />} />;
 }

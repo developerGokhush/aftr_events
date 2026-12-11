@@ -5,10 +5,9 @@ import { Minus, Plus } from "lucide-react";
 import { LoadingArea, SkeletonFields, SkeletonRows } from "@/components/aftr/skeleton";
 import { EmptyState, LoadError } from "@/components/aftr/states";
 import { money } from "@/lib/aftr-model";
-import { supabase } from "@/lib/supabase";
 
 type EventOption = { id: string; name: string; date: string | null };
-type TicketOption = { id: string; name: string; price: number | string; is_listed?: boolean };
+type TicketOption = { id: string; name: string; price: number | string };
 
 export default function CreateBooking() {
   const [loadingEvents, setLoadingEvents] = useState(true);
@@ -35,10 +34,10 @@ export default function CreateBooking() {
     const controller = new AbortController();
     async function fetchEvents() {
       try {
-        const { data, error } = await supabase.from("events").select("id,name,date").order("created_at", { ascending: false }).abortSignal(controller.signal);
+        const response = await fetch("/api/organizer/booking-options", { cache: "no-store", signal: controller.signal });
         if (controller.signal.aborted) return;
-        if (error) throw error;
-        setEvents(data || []);
+        if (!response.ok) throw new Error("Events unavailable.");
+        setEvents(await response.json());
       } catch {
         if (!controller.signal.aborted) setEventsError(true);
       } finally {
@@ -55,10 +54,10 @@ export default function CreateBooking() {
     const controller = new AbortController();
     async function fetchTickets() {
       try {
-        const { data, error } = await supabase.from("ticket_types").select("*").eq("event_id", eventId).abortSignal(controller.signal);
+        const response = await fetch(`/api/organizer/booking-options?event=${encodeURIComponent(eventId)}`, { cache: "no-store", signal: controller.signal });
         if (controller.signal.aborted) return;
-        if (error) throw error;
-        setTicketResult({ eventId, types: (data ?? []).filter(ticket => ticket.is_listed !== false) });
+        if (!response.ok) throw new Error("Tickets unavailable.");
+        setTicketResult({ eventId, types: await response.json() });
       } catch {
         if (!controller.signal.aborted) setTicketResult({ eventId, types: [], error: true });
       }

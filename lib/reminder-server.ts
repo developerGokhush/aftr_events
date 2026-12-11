@@ -2,14 +2,17 @@ import { createClient } from "@supabase/supabase-js";
 import { timingSafeEqual, createHash } from "node:crypto";
 import nodemailer from "nodemailer";
 import { NextResponse } from "next/server";
+import { aftrDb } from "./aftr-db";
 import { buildReminderRecipients, MAX_TOTAL_BYTES, parseManualRecipients, renderReminder, type ReminderAsset, type ReminderDraft, type ReminderBooking } from "./reminders";
 
-export function reminderDB() {
+export function reminderStorage() {
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) throw new Error("Configure SUPABASE_SERVICE_ROLE_KEY and the reminder SQL migration before using reminders.");
-  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }).storage;
 }
+
+export const reminderDB = aftrDb;
 
 export function authorizeReminder(request: Request, cron = false) {
   const expected = process.env[cron ? "REMINDER_CRON_SECRET" : "REMINDER_ADMIN_KEY"];
@@ -72,11 +75,10 @@ export function reminderTransport() {
 }
 
 export async function mailAttachments(ids: string[], inlineIds: string[]) {
-  const db = reminderDB();
   const assets = await loadAssets(ids);
   const result = [];
   for (const asset of assets) {
-    const { data, error } = await db.storage.from("reminder-assets").download(asset.path!);
+    const { data, error } = await reminderStorage().from("reminder-assets").download(asset.path!);
     if (error || !data) throw new Error(`Could not load attachment ${asset.name}.`);
     result.push({ filename: asset.name, content: Buffer.from(await data.arrayBuffer()), contentType: asset.mime, ...(inlineIds.includes(asset.id) ? { cid: `${asset.id}@aftr`, contentDisposition: "inline" as const } : {}) });
   }

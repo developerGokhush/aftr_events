@@ -114,5 +114,5 @@ export function CafeTile({ cafe }: { cafe: SiteItem }) {
 }
 
 export function PublicLoadError(props: { title: string; text?: string; href?: string; label?: string }) {
-  return <PublicShell><main className="af-wrap af-section"><LoadError {...props} heading="h1" /></main></PublicShell>;
+  return <PublicShell><main className="af-wrap af-section"><LoadError {...props} heading="h1" reload /></main></PublicShell>;
 }

@@ -1,22 +1,26 @@
 "use client";
 
-import { useTransition } from "react";
+import { useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 
-export function RetryButton({ onRetry, small = false }: { onRetry?: () => void | Promise<void>; small?: boolean }) {
+const subscribe = () => () => {};
+
+export function RetryButton({ onRetry, small = false, reload = false }: {
+  onRetry?: () => void | Promise<void>; small?: boolean; reload?: boolean;
+}) {
   const router = useRouter();
+  const ready = useSyncExternalStore(subscribe, () => true, () => false);
   const [pending, startTransition] = useTransition();
 
   function retry() {
-    startTransition(async () => {
-      if (onRetry) await onRetry();
-      else router.refresh();
-    });
+    if (onRetry) startTransition(onRetry);
+    else if (reload) window.location.reload();
+    else startTransition(() => router.refresh());
   }
 
   return <button type="button" className={`af-button af-black${small ? " af-button-small" : ""}`}
-    onClick={retry} disabled={pending} aria-busy={pending}>
+    onClick={retry} disabled={!ready || pending} aria-busy={pending}>
     <RefreshCw size={16} className={pending ? "af-retry-spin" : undefined} aria-hidden="true" />
     {pending ? "Retrying…" : "Try again"}
   </button>;

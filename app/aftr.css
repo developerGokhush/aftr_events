@@ -163,6 +163,7 @@ a.af-card:hover { transform: translateY(-3px); box-shadow: 4px 4px 0 var(--af-in
 .af-state[data-compact] .af-state-copy :is(h1, h2, h3) { font-size: 17px; letter-spacing: -.03em; }
 .af-state[data-compact] .af-state-copy p { font-size: 13px; margin-top: 4px; }
 .af-state[data-compact] .af-state-actions { margin-top: 9px; }
+.af-directory .af-filters + .af-state { margin-top: 15px; }
 .af-dark-section .af-state { box-shadow: 3px 4px 0 #fff3; }
 .af-retry-spin { animation: af-retry-spin 1s linear infinite; }
 @keyframes af-retry-spin { to { transform: rotate(360deg); } }

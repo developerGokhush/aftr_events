@@ -4,14 +4,14 @@ import { PublicLoadError, PublicShell } from "@/components/aftr/site";
 import { lines, publicUrl, uuidPattern } from "@/lib/aftr-model";
 import { isUpcoming, type EventRecord } from "@/lib/aftr-public";
 import { loadTicketAvailability } from "@/lib/load-ticket-availability";
-import { supabase } from "@/lib/supabase";
+import { aftrDb } from "@/lib/aftr-db";
 
 export const dynamic = "force-dynamic";
 
 export default async function EventPage({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await params;
   if (!uuidPattern.test(eventId)) notFound();
-  const { data: event, error } = await supabase.from("events").select("*").eq("id", eventId).maybeSingle();
+  const { data: event, error } = await aftrDb().from("events").select("*").eq("id", eventId).maybeSingle();
   if (error) return <PublicLoadError title="This event couldn’t load" href="/events" label="View experiences" />;
   if (!event || event.publication_status === "draft") notFound();
 

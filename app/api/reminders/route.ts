@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
-import { authorizeReminder, mailAttachments, prepareReminder, processReminderQueue, reminderDB, reminderError, reminderTransport } from "@/lib/reminder-server";
+import { authorizeReminder, mailAttachments, prepareReminder, processReminderQueue, reminderDB, reminderError, reminderStorage, reminderTransport } from "@/lib/reminder-server";
 import { emailPattern, uuidPattern, validateDraft } from "@/lib/reminders";
 
 export const runtime = "nodejs";
@@ -58,7 +58,7 @@ export async function POST(request: Request) {
       const message = prepared.messages[index];
       let html = message.html;
       for (const asset of prepared.assets.filter(asset => message.inlineIds.includes(asset.id))) {
-        const { data, error } = await reminderDB().storage.from("reminder-assets").createSignedUrl(asset.path!, 600);
+        const { data, error } = await reminderStorage().from("reminder-assets").createSignedUrl(asset.path!, 600);
         if (error || !data) throw new Error("Could not preview the inline image.");
         html = html.replaceAll(`cid:${asset.id}@aftr`, data.signedUrl.replaceAll("&", "&amp;"));
       }

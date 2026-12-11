@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { authorizeReminder, reminderDB, reminderError } from "@/lib/reminder-server";
+import { authorizeReminder, reminderDB, reminderError, reminderStorage } from "@/lib/reminder-server";
 import { MAX_FILE_BYTES } from "@/lib/reminders";
 
 export const runtime = "nodejs";
@@ -17,10 +17,11 @@ export async function POST(request: Request) {
     const name = file.name.replace(/[\r\n/\\]/g, "_").slice(0, 150);
     const path = `${id}/${name}`;
     const db = reminderDB();
-    const { error } = await db.storage.from("reminder-assets").upload(path, await file.arrayBuffer(), { contentType: file.type, upsert: false });
+    const storage = reminderStorage().from("reminder-assets");
+    const { error } = await storage.upload(path, await file.arrayBuffer(), { contentType: file.type, upsert: false });
     if (error) throw new Error("Upload failed. Check that the private reminder-assets bucket exists.");
     const { error: insertError } = await db.from("email_reminder_assets").insert({ id, name, mime: file.type, size: file.size, path });
-    if (insertError) { await db.storage.from("reminder-assets").remove([path]); throw new Error("Could not save the attachment."); }
+    if (insertError) { await storage.remove([path]); throw new Error("Could not save the attachment."); }
     return NextResponse.json({ id, name, mime: file.type, size: file.size });
   } catch (error) { return reminderError(error); }
 }

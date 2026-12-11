@@ -1,4 +1,4 @@
-import { supabase } from "./supabase";
+import { aftrDb } from "./aftr-db";
 import { cache } from "react";
 import { loadTicketAvailability } from "./load-ticket-availability";
 import { getEventAvailability, getStartingTicketPrice } from "./ticket-availability";
@@ -78,7 +78,7 @@ function getCategory(event: EventRecord) {
 }
 
 export async function getPublicEvents() {
-  const { data, error } = await supabase.from("events").select("*").order("created_at", { ascending: false });
+  const { data, error } = await aftrDb().from("events").select("*").order("created_at", { ascending: false });
   if (error) {
     console.error("AFTR event listing:", error.message);
     return { events: [] as PublicEvent[], unavailable: true, inventoryUnavailable: false };
@@ -116,13 +116,13 @@ export async function getPublicEvents() {
 }
 
 export const getSite = cache(async () => {
-  const { data, error } = await supabase.from("aftr_site_settings").select("content").eq("id", true).maybeSingle();
+  const { data, error } = await aftrDb().from("aftr_site_settings").select("content").eq("id", true).maybeSingle();
   if (error) console.error("AFTR site settings:", error.code);
   return { settings: { ...defaultSite, ...data?.content } as typeof defaultSite, unavailable: Boolean(error) };
 });
 
 export async function getContent(kinds: ContentKind[]) {
-  const { data, error } = await supabase.from("aftr_content").select("*").in("kind", kinds)
+  const { data, error } = await aftrDb().from("aftr_content").select("*").in("kind", kinds)
     .eq("published", true).order("sort_order").order("title");
   if (error) console.error("AFTR public content:", error.code);
   return { items: (data ?? []) as SiteItem[], unavailable: Boolean(error) };

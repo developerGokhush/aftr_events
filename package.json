@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@supabase/postgrest-js": "2.103.2",
     "@supabase/supabase-js": "^2.103.2",
     "@yudiel/react-qr-scanner": "^2.5.1",
     "html5-qrcode": "^2.3.8",
