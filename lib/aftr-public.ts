@@ -116,9 +116,14 @@ export async function getPublicEvents() {
 }
 
 export const getSite = cache(async () => {
-  const { data, error } = await aftrDb().from("aftr_site_settings").select("content").eq("id", true).maybeSingle();
-  if (error) console.error("AFTR site settings:", error.code);
-  return { settings: { ...defaultSite, ...data?.content } as typeof defaultSite, unavailable: Boolean(error) };
+  try {
+    const { data, error } = await aftrDb().from("aftr_site_settings").select("content").eq("id", true).maybeSingle();
+    if (error) console.error("AFTR site settings:", error.code);
+    return { settings: { ...defaultSite, ...data?.content } as typeof defaultSite, unavailable: Boolean(error) };
+  } catch (error) {
+    console.error("AFTR site settings:", error);
+    return { settings: defaultSite, unavailable: true };
+  }
 });
 
 export async function getContent(kinds: ContentKind[]) {

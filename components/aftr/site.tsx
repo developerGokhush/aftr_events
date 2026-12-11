@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { ArrowUpRight, CalendarDays, Camera, Coffee, MapPin, Menu, Sparkles, Ticket } from "lucide-react";
 import { money, publicUrl } from "@/lib/aftr-model";
@@ -55,6 +56,7 @@ async function FooterAccountLink() {
 }
 
 async function FooterInstagram() {
+  await connection();
   const { settings } = await getSite();
   return <a className="af-social" href={publicUrl(settings.instagram)} target="_blank" rel="noreferrer" aria-label="AFTR on Instagram"><Camera size={21} /></a>;
 }
