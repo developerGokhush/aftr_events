@@ -1,0 +1,24 @@
+name: Deploy Code to aaPanel via SFTP
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  web-deploy:
+    name: Sync Repository Files
+    runs-on: ubuntu-latest
+    steps:
+    - name: Fetch latest repository changes
+      uses: actions/checkout@v4
+    
+    - name: Transfer files over SFTP (SSH)
+      uses: appleboy/scp-action@master
+      with:
+        host: ${{ secrets.FTP_SERVER }}          # Keeps your IP: 187.127.165.118
+        username: 'root'                         # Your server's root admin username
+        password: ${{ secrets.SERVER_PASSWORD }} # Create a new GitHub Secret with your main VPS root password
+        port: 22                                 # Standard SSH port (never blocks)
+        source: "."
+        target: "/www/wwwroot/aftr-website"    # Change this to your exact aaPanel website folder path
