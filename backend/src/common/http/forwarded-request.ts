@@ -6,7 +6,7 @@ export function forwardedRequest(raw: ExpressRequest) {
   const url = new URL(publicOrigin);
   url.search = raw.originalUrl.includes("?") ? raw.originalUrl.slice(raw.originalUrl.indexOf("?")) : "";
   const headers = new Headers();
-  for (const name of ["authorization", "content-type"]) {
+  for (const name of ["authorization", "content-type", "origin", "sec-fetch-site"]) {
     const value = raw.get(name);
     if (value) headers.set(name, value);
   }

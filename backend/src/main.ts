@@ -3,11 +3,12 @@ import { NestFactory } from "@nestjs/core";
 import { raw, type Request, type Response, type NextFunction } from "express";
 import helmet from "helmet";
 import { AppModule } from "./app.module";
+import { createOriginMiddleware } from "./config/origin.config";
 import { serverConfig } from "./config/server.config";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bodyParser: false, logger: ["error", "warn", "log"] });
-  const { port, prefix } = serverConfig();
+  const { port, prefix, allowedOrigins } = serverConfig();
   if (prefix) app.setGlobalPrefix(prefix);
   app.getHttpAdapter().getInstance().disable("x-powered-by");
   app.use(helmet());
@@ -16,6 +17,7 @@ async function bootstrap() {
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
     next();
   });
+  app.use(createOriginMiddleware(allowedOrigins));
   app.use(raw({ type: () => true, limit: "4mb", inflate: false }));
   app.enableShutdownHooks();
   await app.listen(port, "127.0.0.1");

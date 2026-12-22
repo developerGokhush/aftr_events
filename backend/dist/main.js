@@ -8,10 +8,11 @@ const core_1 = require("@nestjs/core");
 const express_1 = require("express");
 const helmet_1 = __importDefault(require("helmet"));
 const app_module_1 = require("./app.module");
+const origin_config_1 = require("./config/origin.config");
 const server_config_1 = require("./config/server.config");
 async function bootstrap() {
     const app = await core_1.NestFactory.create(app_module_1.AppModule, { bodyParser: false, logger: ["error", "warn", "log"] });
-    const { port, prefix } = (0, server_config_1.serverConfig)();
+    const { port, prefix, allowedOrigins } = (0, server_config_1.serverConfig)();
     if (prefix)
         app.setGlobalPrefix(prefix);
     app.getHttpAdapter().getInstance().disable("x-powered-by");
@@ -21,6 +22,7 @@ async function bootstrap() {
         res.setHeader("X-Robots-Tag", "noindex, nofollow");
         next();
     });
+    app.use((0, origin_config_1.createOriginMiddleware)(allowedOrigins));
     app.use((0, express_1.raw)({ type: () => true, limit: "4mb", inflate: false }));
     app.enableShutdownHooks();
     await app.listen(port, "127.0.0.1");

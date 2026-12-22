@@ -17,6 +17,7 @@ const supabase_js_1 = require("@supabase/supabase-js");
 const node_crypto_1 = require("node:crypto");
 const nodemailer_1 = __importDefault(require("nodemailer"));
 const database_1 = require("../database/database");
+const origin_config_1 = require("../config/origin.config");
 const reminder_draft_1 = require("../shared/reminder-draft");
 const reminder_template_service_1 = require("./reminder-template.service");
 function reminderStorage() {
@@ -37,8 +38,11 @@ function authorizeReminder(request, cron = false) {
         return Response.json({ error: "Invalid admin key." }, { status: 401 });
     if (request.method !== "GET") {
         const origin = request.headers.get("origin");
-        if (origin && origin !== new URL(request.url).origin)
-            return Response.json({ error: "Cross-origin requests are not allowed." }, { status: 403 });
+        if (origin) {
+            const allowed = process.env.AFTR_PUBLIC_ORIGIN ? (0, origin_config_1.allowedOriginsConfig)() : new Set([new URL(request.url).origin]);
+            if (!(0, origin_config_1.isAllowedOrigin)(origin, allowed))
+                return Response.json({ error: "Cross-origin requests are not allowed." }, { status: 403 });
+        }
     }
     return null;
 }

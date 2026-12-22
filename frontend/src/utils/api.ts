@@ -8,6 +8,7 @@ import { redirect } from "next/navigation";
 import { aftrSessionCookie, serviceHeaders, serviceSignature } from "@/shared/aftr-service-auth";
 import type { ActionResponse, AftrActionResponses, AftrHttpOperation, AftrReadResponses } from "@/shared/contracts/aftr-api";
 import type { CustomerSignInResult } from "@/shared/aftr-forms";
+import { resolveBackendUrl } from "@/utils/backend-url";
 
 type ReadName = keyof AftrReadResponses;
 type Params = Record<string, string | number | readonly string[] | undefined>;
@@ -16,12 +17,11 @@ const maxBody = 4 * 1024 * 1024;
 class BackendUnavailable extends Error {}
 
 function internalUrl(path: string) {
-  const defaultPort = process.env.NODE_ENV === "production" ? 3200 : 5010;
-  const base = new URL(process.env.AFTR_BACKEND_URL ?? `http://localhost:${defaultPort}`);
-  const local = base.protocol === "http:" && ["localhost", "127.0.0.1"].includes(base.hostname) && /^\/(?:dev\/?|prod\/?)?$/.test(base.pathname);
-  const hosted = base.origin === "https://api.aftr.wtf" && /^\/(dev|prod)\/?$/.test(base.pathname);
-  if ((!local && !hosted) || base.username || base.password || base.search || base.hash) throw new BackendUnavailable();
-  return new URL(base.pathname.replace(/\/$/, "") + path, base.origin);
+  try {
+    return resolveBackendUrl(path);
+  } catch {
+    throw new BackendUnavailable();
+  }
 }
 
 async function send(path: string, method = "GET", body?: Uint8Array<ArrayBuffer>, contentType = "", authorization = "") {
@@ -35,6 +35,8 @@ async function send(path: string, method = "GET", body?: Uint8Array<ArrayBuffer>
   const ip = proxyIp && isIP(proxyIp) ? proxyIp : "127.0.0.1";
   const timestamp = String(Date.now());
   const nonce = randomUUID();
+  const origin = request.get("origin");
+  const fetchSite = request.get("sec-fetch-site");
   const signature = serviceSignature(secret, {
     method, path: url.pathname + url.search, nonce, timestamp, ip, cookie, authorization, contentType,
     body: body ?? new Uint8Array(),
@@ -46,6 +48,8 @@ async function send(path: string, method = "GET", body?: Uint8Array<ArrayBuffer>
         [serviceHeaders.timestamp]: timestamp, [serviceHeaders.nonce]: nonce, [serviceHeaders.signature]: signature,
         [serviceHeaders.ip]: ip, ...(cookie && { cookie }), ...(authorization && { authorization }),
         ...(contentType && { "content-type": contentType }),
+        ...(origin && { origin }),
+        ...(fetchSite && { "sec-fetch-site": fetchSite }),
       },
     });
   } catch { throw new BackendUnavailable(); }

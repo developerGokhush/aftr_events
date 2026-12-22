@@ -30,7 +30,6 @@ exports.AppModule = AppModule = __decorate([
             config_1.ConfigModule.forRoot({
                 isGlobal: true,
                 envFilePath: [".env.local", ".env"],
-                ignoreEnvFile: process.env.NODE_ENV === "production",
             }),
             database_module_1.DatabaseModule,
             auth_module_1.AuthModule,

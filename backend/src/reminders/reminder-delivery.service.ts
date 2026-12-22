@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { timingSafeEqual, createHash } from "node:crypto";
 import nodemailer from "nodemailer";
 import { aftrDb } from "../database/database";
+import { allowedOriginsConfig, isAllowedOrigin } from "../config/origin.config";
 import { MAX_TOTAL_BYTES, type ReminderAsset, type ReminderDraft } from "@/shared/reminder-draft";
 import { buildReminderRecipients, parseManualRecipients, renderReminder, type ReminderBooking } from "./reminder-template.service";
 
@@ -22,7 +23,10 @@ export function authorizeReminder(request: Request, cron = false) {
   if (!timingSafeEqual(hash(expected), hash(value))) return Response.json({ error: "Invalid admin key." }, { status: 401 });
   if (request.method !== "GET") {
     const origin = request.headers.get("origin");
-    if (origin && origin !== new URL(request.url).origin) return Response.json({ error: "Cross-origin requests are not allowed." }, { status: 403 });
+    if (origin) {
+      const allowed = process.env.AFTR_PUBLIC_ORIGIN ? allowedOriginsConfig() : new Set([new URL(request.url).origin]);
+      if (!isAllowedOrigin(origin, allowed)) return Response.json({ error: "Cross-origin requests are not allowed." }, { status: 403 });
+    }
   }
   return null;
 }

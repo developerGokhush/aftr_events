@@ -18,7 +18,6 @@ import { HealthModule } from "./health/health.module";
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: [".env.local", ".env"],
-      ignoreEnvFile: process.env.NODE_ENV === "production",
     }),
     DatabaseModule,
     AuthModule,
@@ -33,4 +32,4 @@ import { HealthModule } from "./health/health.module";
   ],
   providers: [{ provide: APP_GUARD, useClass: InternalRequestGuard }],
 })
-export class AppModule {}
+export class AppModule { }
