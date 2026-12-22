@@ -1,0 +1,62 @@
+.af-marketing { padding-block: clamp(22px, 3.5vw, 42px) clamp(47px, 7vw, 84px); }
+.af-marketing-hero {
+  padding: clamp(24px, 5.8vw, 59px); border-radius: clamp(21px, 4vw, 40px);
+  background: var(--af-ink); color: #fff;
+}
+.af-marketing-hero h1 {
+  margin-top: 17px; font-size: clamp(35px, 5.6vw, 66px); font-weight: 900; line-height: var(--af-leading-display); letter-spacing: var(--af-tracking-display);
+}
+.af-marketing-hero p { max-width: 67ch; margin-top: 22px; color: #d1d2c9; font-size: clamp(15px, 1.6vw, 18px); }
+.af-marketing-hero-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: clamp(20px, 3vw, 30px); }
+.af-marketing-secondary { border-color: #686b5f; background: #292c23; color: #fff; }
+.af-marketing-secondary:hover { background: #373b2e; }
+.af-marketing-section, .af-marketing-brief { margin-top: clamp(34px, 5.4vw, 66px); }
+.af-marketing-section > h2, .af-marketing-brief header > h2 {
+  margin: 9px 0 20px; font-size: clamp(27px, 3.6vw, 44px); font-weight: 880; line-height: var(--af-leading-display); letter-spacing: var(--af-tracking-display);
+}
+.af-marketing-grid { gap: clamp(13px, 2vw, 23px); align-items: stretch; }
+.af-marketing-card, .af-marketing-campaign { border: 2px solid var(--af-ink); border-radius: clamp(16px, 2.4vw, 24px); }
+.af-marketing-card { display: flex; flex-direction: column; gap: 12px; padding: clamp(16px, 2.65vw, 27px); }
+[data-marketing-section="services"] .af-marketing-card { border-width: 1px 0 0; border-color: #a4ab97; border-radius: 0; padding-inline: 0; background: transparent; }
+.af-marketing-card :is(h2, h3), .af-marketing-campaign :is(h2, h3) { margin: 0; color: var(--af-ink); font-size: clamp(19px, 2vw, 25px); font-weight: 820; letter-spacing: var(--af-tracking-heading); line-height: var(--af-leading-heading); }
+.af-marketing-card p, .af-marketing-campaign .af-card-body p { margin: 0; color: var(--af-muted); overflow-wrap: anywhere; }
+.af-marketing-card-label {
+  display: inline-flex; align-self: flex-start; max-width: 100%; padding: 4px 9px;
+  border: 1px solid var(--af-ink); border-radius: 99px; font-size: 12px; font-weight: 780; line-height: 1.15; overflow-wrap: anywhere;
+}
+.af-marketing-card .af-marketing-deliverables {
+  display: grid; gap: 6px; margin: auto 0 0; padding: 15px 0 0;
+  border-top: 1px solid #15171029; list-style: none;
+}
+.af-marketing-card :is(h3, p) + .af-marketing-deliverables, .af-marketing-card .af-sk-lines + .af-marketing-deliverables { margin-top: auto; }
+.af-marketing-deliverables li { display: flex; align-items: start; gap: 8px; color: var(--af-ink); font-size: 13px; font-weight: 690; line-height: 1.42; overflow-wrap: anywhere; }
+.af-marketing-deliverables svg { flex: none; margin-top: 2px; }
+.af-marketing-card > p:last-of-type:has(+ .af-marketing-deliverables) { margin-bottom: 9px; }
+.af-marketing-campaign .af-card-image { aspect-ratio: 4 / 3; }
+.af-marketing-campaign .af-card-body { display: grid; align-content: start; gap: 10px; padding: clamp(16px, 2.65vw, 27px); }
+.af-marketing-campaign .af-overline { color: var(--af-muted); }
+.af-marketing-package[data-featured] { background: var(--af-lime); box-shadow: 6px 7px 0 var(--af-ink); }
+.af-marketing-package .af-marketing-price { font-size: clamp(24px, 3vw, 32px); font-weight: 870; color: var(--af-ink); line-height: 1.12; }
+.af-marketing-package .af-marketing-deliverables { margin-top: 0; gap: 9px; }
+.af-marketing-package .af-button { width: 100%; margin-top: auto; text-align: center; }
+.af-marketing-brief {
+  padding: clamp(20px, 4.4vw, 44px); border: 2px solid var(--af-ink);
+  border-radius: clamp(20px, 4vw, 38px); box-shadow: 6px 7px 0 var(--af-ink);
+}
+.af-marketing-brief header { text-align: center; }
+.af-marketing-brief header > h2 { margin-bottom: 8px; }
+.af-marketing-brief header > p { color: var(--af-muted); font-size: 15px; line-height: 1.5; }
+.af-marketing-brief-form { max-width: 780px; margin: 23px auto 0; }
+.af-marketing-brief-form :is(input:not([type=hidden]), select, textarea) {
+  min-height: 45px; border: 1.5px solid var(--af-ink); border-radius: 12px; background: var(--af-paper);
+}
+.af-marketing-brief-form .af-button { width: 100%; }
+.af-marketing-brief-form .af-feedback { text-align: center; }
+.af-marketing-skeleton-heading { margin-block: 10px 20px; }
+
+@media (max-width: 790px) {
+  .af-marketing-hero-break { display: none; }
+}
+@media (max-width: 560px) {
+  .af-marketing-grid { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,0 +1,11 @@
+allowBuilds:
+  sharp: false
+  unrs-resolver: false
+overrides:
+  '@babel/core@7': ^7.29.1
+  baseline-browser-mapping@2: ^2.11.0
+  browserslist@4: ^4.28.7
+  cross-spawn@7: ^7.1.1
+  postcss@8: ^8.5.23
+  semver@6: ^6.3.2
+  source-map-js@1: ^1.2.2

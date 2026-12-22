@@ -1,0 +1,216 @@
+.af-scroll-rule { display: block; position: absolute; inset: 0 0 auto; color: var(--af-lime); pointer-events: none; }
+.af-scroll-rule path { fill: none; stroke: currentColor; stroke-width: 1.5; }
+[data-af-scroll-edge] { position: relative; }
+.af-scroll-line, .af-scroll-word { display: inline-block; }
+.af-static-browse { display: none; }
+
+@media (scripting: none) {
+  [data-af-route-loading] { display: none; }
+  .af-static-browse { display: block; }
+  .af-static-browse nav + p { margin-top: 16px; font-size: 14px; }
+  .af-static-browse [data-af-scroll] { animation: none; }
+}
+
+/* The document stays readable at rest, including when view timelines are unavailable. */
+@supports (animation-timeline: view()) and (animation-range: entry 0% entry 70%) {
+  @media (prefers-reduced-motion: no-preference) {
+    :root {
+      --af-scroll-card-shift: 14px;
+      --af-scroll-card-angle: .36deg;
+      --af-scroll-copy-shift: 7px;
+      --af-scroll-mask: 15%;
+      --af-scroll-media-mask: 12%;
+    }
+
+    [data-af-scroll-lines] { view-timeline: --af-lines block; }
+    .af-scroll-line, .af-scroll-word {
+      animation: af-scroll-type var(--af-motion-ease) backwards;
+      animation-duration: auto;
+      animation-timeline: --af-lines;
+    }
+    .af-scroll-line { animation-range: entry 0% entry 52%; }
+    .af-scroll-line + br + .af-scroll-line { animation-range: entry 16% entry 78%; }
+    .af-scroll-word {
+      animation-range: entry calc(var(--af-word-index) * 4%) entry calc(45% + var(--af-word-index) * 4%);
+    }
+    [data-af-scroll="heading"] {
+      animation: af-scroll-type var(--af-motion-ease) backwards;
+      animation-duration: auto;
+      animation-timeline: view();
+      animation-range: entry 0% entry 64%;
+    }
+    [data-af-scroll="copy"] {
+      animation: af-scroll-copy var(--af-motion-ease) backwards;
+      animation-duration: auto;
+      animation-timeline: view();
+      animation-range: entry 8% entry 80%;
+    }
+
+    [data-af-scroll-grid] > :where(a, li, article, .af-panel) {
+      animation: af-scroll-card var(--af-motion-ease) backwards;
+      animation-duration: auto;
+      animation-timeline: view();
+      animation-range: entry var(--af-card-start, 0%) entry var(--af-card-end, 58%);
+    }
+    [data-af-scroll-grid] > :nth-child(even) { --af-card-direction: -1; }
+    [data-af-scroll="quiet"], .af-admin-heading > div > h1, [data-af-scroll-workflow] > :is(.af-kicker, h1),
+    .af-prose > h2, :is(.af-directory-tools, .af-cafe-filters) > .af-tab-rail {
+      animation: af-scroll-quiet var(--af-motion-ease) backwards;
+      animation-duration: auto;
+      animation-timeline: view();
+      animation-range: entry 0% entry 65%;
+    }
+
+    [data-af-scroll-media] { view-timeline: --af-media block; }
+    [data-af-scroll-media="from-left"] { --af-media-left: var(--af-scroll-media-mask); }
+    [data-af-scroll-media="from-right"] { --af-media-right: var(--af-scroll-media-mask); }
+    [data-af-scroll-media="from-bottom"], [data-af-scroll="photo"] { --af-media-bottom: var(--af-scroll-media-mask); }
+    [data-af-scroll-media] > img, [data-af-scroll="photo"] {
+      animation: af-scroll-wipe var(--af-motion-ease) backwards;
+      animation-duration: auto;
+      animation-timeline: --af-media;
+      animation-range: entry 0% entry 74%;
+    }
+    [data-af-scroll="photo"] { animation-timeline: view(); }
+    [data-af-scroll-frame] {
+      animation: af-scroll-frame var(--af-motion-ease) backwards;
+      animation-duration: auto;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+
+    [data-af-scroll="cta"] { view-timeline: --af-cta block; }
+    [data-af-scroll="cta"] > :is(svg, .af-relay-arrow), [data-af-scroll="cta"] > .af-magnetic-label > svg,
+    [data-af-scroll-icon] {
+      animation: af-scroll-icon var(--af-motion-ease) backwards;
+      animation-duration: auto;
+      animation-timeline: --af-cta;
+      animation-range: entry 8% entry 82%;
+    }
+    [data-af-scroll-icon] { animation-timeline: view(); }
+
+    [data-af-scroll-edge] { view-timeline: --af-edge block; }
+    [data-af-scroll-edge] .af-scroll-rule path {
+      animation: af-scroll-draw var(--af-motion-ease) backwards;
+      animation-duration: auto;
+      animation-timeline: --af-edge;
+      animation-range: entry 0% entry 39%;
+    }
+    [data-af-scroll-rule] {
+      position: relative;
+      border-top-color: transparent;
+      view-timeline: --af-rule block;
+    }
+    [data-af-scroll-rule]::before {
+      content: ""; position: absolute; inset: -1px 0 auto; height: 1px;
+      background: var(--af-rule-color, #babdaf); transform-origin: left;
+      pointer-events: none;
+      animation: af-scroll-border var(--af-motion-ease) backwards;
+      animation-duration: auto;
+      animation-timeline: --af-rule;
+      animation-range: entry 0% entry 54%;
+    }
+    .af-footer-base[data-af-scroll-rule] { --af-rule-color: #52564b; }
+
+    /* Focus takes precedence over entrance effects. The click target never depends on opacity. */
+    :is([data-af-scroll], [data-af-scroll-frame], [data-af-scroll-grid] > *):is(:focus-visible, :focus-within),
+    :is(.af-directory-tools, .af-cafe-filters) > .af-tab-rail:focus-within,
+    [data-af-scroll-media]:is(:focus-visible, :focus-within) > img,
+    [data-af-scroll="cta"]:focus-visible > :is(svg, .af-relay-arrow),
+    [data-af-scroll="cta"]:focus-visible > .af-magnetic-label > svg { animation: none; }
+
+    @media (min-width: 526px) {
+      [data-af-scroll-grid] > :nth-child(even) { --af-card-start: 9%; --af-card-end: 74%; }
+    }
+    @media (min-width: 791px) {
+      .af-grid[data-af-scroll-grid]:not(.af-cafe-grid) > * { --af-card-start: 0%; --af-card-end: 58%; --af-card-direction: 1; }
+      .af-grid[data-af-scroll-grid]:not(.af-cafe-grid) > :nth-child(3n + 2) { --af-card-start: 8%; --af-card-end: 69%; --af-card-direction: -1; }
+      .af-grid[data-af-scroll-grid]:not(.af-cafe-grid) > :nth-child(3n + 3) { --af-card-start: 16%; --af-card-end: 80%; }
+    }
+    @media (min-width: 791px) and (hover: hover) and (pointer: fine) {
+      .af-hero { view-timeline: --af-home-hero block; }
+      .af-hero-copy > p {
+        animation-name: af-scroll-copy, af-scroll-depth;
+        animation-duration: auto, auto;
+        animation-timing-function: var(--af-motion-ease), linear;
+        animation-timeline: view(), --af-home-hero;
+        animation-range: entry 8% entry 80%, exit 0% exit 74%;
+        animation-fill-mode: backwards, both;
+        --af-depth-end: -12px;
+      }
+      .af-spotlight-photo > img, .af-marketing-campaign [data-af-scroll-media] > img {
+        animation-name: af-scroll-wipe, af-scroll-media-depth;
+        animation-duration: auto, auto;
+        animation-timing-function: var(--af-motion-ease), linear;
+        animation-timeline: --af-media, --af-media;
+        animation-range: entry 0% entry 78%, entry 0% exit 94%;
+        animation-fill-mode: backwards, both;
+      }
+      .af-spotlight-info, .af-customer-banner-mark {
+        animation: af-scroll-depth linear both;
+        animation-duration: auto;
+        animation-timeline: --af-home-hero;
+        animation-range: exit 0% exit 76%;
+        --af-depth-end: -5px;
+      }
+      .af-customer-banner { view-timeline: --af-customer-hero block; }
+      .af-customer-banner-mark { animation-timeline: --af-customer-hero; --af-depth-end: -14px; }
+      .af-spotlight-photo:is(:focus-visible, :focus-within) > img, .af-spotlight-info:focus-visible { animation: none; }
+      .af-dark-section[data-af-scroll-edge] {
+        animation: af-scroll-ink var(--af-motion-ease) backwards;
+        animation-duration: auto;
+        animation-timeline: --af-edge;
+        animation-range: entry 0% entry 24%;
+      }
+    }
+    @media (min-width: 981px) and (min-height: 680px) and (hover: hover) and (pointer: fine) {
+      [data-af-scroll-story] { view-timeline: --af-story block; }
+      [data-af-scroll-story] .af-event-sidebar { position: sticky; top: calc(var(--af-sticky-header-height) + 24px); }
+      [data-af-scroll-story] .af-event-sidebar > :first-child {
+        animation: af-scroll-stack var(--af-motion-ease) backwards;
+        animation-duration: auto;
+        animation-timeline: --af-story;
+        animation-range: entry 8% entry 60%;
+      }
+    }
+    @media (max-width: 790px), (hover: none), (pointer: coarse) {
+      :root { --af-scroll-card-shift: 5px; --af-scroll-card-angle: 0deg; --af-scroll-copy-shift: 3px; --af-scroll-mask: 8%; --af-scroll-media-mask: 6%; }
+      [data-af-scroll="copy"] { animation-name: af-scroll-quiet; }
+    }
+    @media (max-width: 525px) {
+      .af-scroll-word { animation-range: entry calc(var(--af-word-index) * 2%) entry calc(45% + var(--af-word-index) * 2%); }
+    }
+    @media (max-width: 790px) {
+      :is(.af-cafe-grid, .af-pass-grid)[data-af-scroll-grid] > * { --af-card-start: 0%; --af-card-end: 58%; }
+    }
+  }
+}
+
+@keyframes af-scroll-type {
+  from { clip-path: inset(-.15em -.08em var(--af-scroll-mask) -.08em); translate: 0 var(--af-scroll-copy-shift); }
+  to { clip-path: inset(-.15em -.08em -.24em); translate: none; }
+}
+@keyframes af-scroll-copy {
+  from { mask-image: linear-gradient(#000 65%, #000b); mask-size: 100% 103%; clip-path: inset(0 -.04em 10%); translate: 0 var(--af-scroll-copy-shift); }
+  to { mask-image: linear-gradient(#000 65%, #000b); mask-size: 100% 155%; clip-path: inset(0 -.04em -.18em); translate: none; }
+}
+@keyframes af-scroll-card {
+  from { opacity: .83; transform: translateY(var(--af-scroll-card-shift)) rotate(calc(var(--af-scroll-card-angle) * var(--af-card-direction, 1))) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes af-scroll-quiet { from { opacity: .87; translate: 0 3px; } to { opacity: 1; translate: none; } }
+@keyframes af-scroll-wipe {
+  from { clip-path: inset(0 var(--af-media-right, 0%) var(--af-media-bottom, 0%) var(--af-media-left, 0%)); }
+  to { clip-path: inset(0); }
+}
+@keyframes af-scroll-frame {
+  from { transform: translateY(var(--af-scroll-card-shift)) scale(.98); }
+  to { transform: none; }
+}
+@keyframes af-scroll-icon { from { translate: -4px 2px; scale: .93; } to { translate: none; scale: none; } }
+@keyframes af-scroll-draw { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+@keyframes af-scroll-border { from { transform: scaleX(.12); } to { transform: scaleX(1); } }
+@keyframes af-scroll-ink { from { background-color: color-mix(in srgb, var(--af-ink) 96%, var(--af-lime)); } to { background-color: var(--af-ink); } }
+@keyframes af-scroll-depth { from { transform: translateY(0); } to { transform: translateY(var(--af-depth-end)); } }
+@keyframes af-scroll-media-depth { from { translate: 0 -1.8%; scale: 1.055; } to { translate: 0 1.8%; scale: 1.07; } }
+@keyframes af-scroll-stack { from { transform: translateY(9px) scale(.985); } to { transform: none; } }
