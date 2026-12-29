@@ -1,0 +1,32 @@
+name: AFTR development mobile release
+on:
+  push:
+    branches: [codex/dev-mobile-release]
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      AFTR_DEPLOY_HOST: ${{ secrets.FTP_SERVER }}
+      SSHPASS: ${{ secrets.SERVER_PASSWORD }}
+      AFTR_RELEASE_PACKAGE: ${{ secrets.AFTR_DEV_MOBILE_RELEASE_PACKAGE }}
+    steps:
+      - name: Stage and verify the development release
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$AFTR_DEPLOY_HOST"
+          test -n "$SSHPASS"
+          test -n "$AFTR_RELEASE_PACKAGE"
+          command -v sshpass >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq sshpass; }
+          stage=$(mktemp -d)
+          printf '%s' "$AFTR_RELEASE_PACKAGE" | base64 --decode | tar -xz -C "$stage"
+          unset AFTR_RELEASE_PACKAGE
+          target="root@$AFTR_DEPLOY_HOST"
+          options=(-o StrictHostKeyChecking=yes -o UserKnownHostsFile="$stage/known_hosts" -o ConnectTimeout=10)
+          upload=$(sshpass -e ssh "${options[@]}" "$target" 'mktemp /var/lib/aftr-deploy/mobile-release-XXXXXXXX.tgz')
+          [[ "$upload" =~ ^/var/lib/aftr-deploy/mobile-release-[a-zA-Z0-9]+\.tgz$ ]]
+          sshpass -e scp "${options[@]}" "$stage/source.tar.gz" "$target:$upload"
+          sshpass -e ssh "${options[@]}" "$target" "bash -s -- '$upload'" < "$stage/deploy-dev.sh"
