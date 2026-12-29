@@ -1,4 +1,4 @@
-name: AFTR development mobile release
+name: AFTR mobile proxy verification
 on:
   push:
     branches: [codex/dev-mobile-release]
@@ -13,7 +13,7 @@ jobs:
       SSHPASS: ${{ secrets.SERVER_PASSWORD }}
       AFTR_RELEASE_PACKAGE: ${{ secrets.AFTR_DEV_MOBILE_RELEASE_PACKAGE }}
     steps:
-      - name: Stage and verify the development release
+      - name: Inspect the development proxy
         run: |
           set -euo pipefail
           umask 077
@@ -28,5 +28,4 @@ jobs:
           options=(-o StrictHostKeyChecking=yes -o UserKnownHostsFile="$stage/known_hosts" -o ConnectTimeout=10)
           upload=$(sshpass -e ssh "${options[@]}" "$target" 'mktemp /var/lib/aftr-deploy/mobile-release-XXXXXXXX.tgz')
           [[ "$upload" =~ ^/var/lib/aftr-deploy/mobile-release-[a-zA-Z0-9]+\.tgz$ ]]
-          sshpass -e scp "${options[@]}" "$stage/source.tar.gz" "$target:$upload"
-          sshpass -e ssh "${options[@]}" "$target" "bash -s -- '$upload'" < "$stage/deploy-dev.sh"
+          sshpass -e ssh "${options[@]}" "$target" "bash -s -- '$upload'" < "$stage/check-api-proxy.sh"
